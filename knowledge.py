@@ -46,6 +46,11 @@ def graph(db, limit=100):
                     evidence_rows[i] = found
             if i in evidence_rows:
                 edge(key,"references","evidence:"+str(i))
+    for row in records:
+        if row["kind"]=="review":
+            parent="record:"+str(json.loads(row["payload"])["workflow_id"])
+            if parent in nodes:
+                edge("record:"+str(row["id"]),"reviews",parent)
     for i,row in sorted(evidence_rows.items()):
         key = "evidence:"+str(i)
         node(key,"evidence",row["title"],evidence_id=i)

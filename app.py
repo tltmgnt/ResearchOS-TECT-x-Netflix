@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from knowledge import semantic_score, graph
+from orchestration import research_packet
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 128 * 1024
@@ -40,6 +41,7 @@ def init(path):
         CREATE TABLE IF NOT EXISTS records(id INTEGER PRIMARY KEY,kind TEXT NOT NULL,payload TEXT NOT NULL,created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY,action TEXT NOT NULL,target TEXT NOT NULL,created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS markers(name TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS workflow_reviews(workflow_id INTEGER PRIMARY KEY REFERENCES records(id),review_id INTEGER NOT NULL UNIQUE REFERENCES records(id));
         """)
 
 def audit(db, action, target):
@@ -144,7 +146,50 @@ def retrieval_mode(data):
         raise ValueError("Invalid retrieval_mode")
     return mode
 
+def workflow_review(db,data):
+    workflow_id=data.get("workflow_id")
+    if type(workflow_id) is not int or not 1<=workflow_id<10**18:
+        raise ValueError("Invalid workflow_id")
+    outcome=data.get("outcome")
+    if outcome not in ("accepted_for_analysis","needs_revision","rejected"):
+        raise ValueError("Invalid review outcome")
+    reviewer=string(data,"reviewer",200)
+    rationale=string(data,"rationale")
+    # Serialize the one-review-per-run transition, including concurrent requests.
+    db.execute("BEGIN IMMEDIATE")
+    row=db.execute("SELECT payload FROM records WHERE id=? AND kind='workflow'",(workflow_id,)).fetchone()
+    if row is None:
+        raise ValueError("Unknown workflow ID")
+    if db.execute("SELECT 1 FROM workflow_reviews WHERE workflow_id=?",(workflow_id,)).fetchone():
+        raise ValueError("Workflow already reviewed; start a new run for revisions")
+    packet=json.loads(row["payload"])
+    if outcome=="accepted_for_analysis" and packet["status"]=="blocked_no_evidence":
+        raise ValueError("Cannot accept a packet with no matching evidence")
+    review=save(db,"review",{"title":"Review of workflow #"+str(workflow_id),
+        "workflow_id":workflow_id,"reviewer":reviewer,"rationale":rationale,
+        "outcome":outcome,"evidence_ids":packet["evidence_ids"],
+        "limitations":"Self-reported human review of research packet only; not operational or business approval."})
+    db.execute("INSERT INTO workflow_reviews(workflow_id,review_id) VALUES(?,?)",(workflow_id,review["id"]))
+    return review
+
+def workflows(db):
+    rows=db.execute("""SELECT w.id,w.created,w.payload,r.id AS review_id,r.payload AS review_payload
+        FROM records w LEFT JOIN workflow_reviews wr ON wr.workflow_id=w.id
+        LEFT JOIN records r ON r.id=wr.review_id
+        WHERE w.kind='workflow' ORDER BY w.id DESC LIMIT 100""")
+    return {"workflows":[{"id":row["id"],"created":row["created"],"packet":json.loads(row["payload"]),
+        "review":dict(id=row["review_id"],**json.loads(row["review_payload"])) if row["review_id"] is not None else None} for row in rows]}
+
 def dispatch(db, route, data):
+    if route=="/api/workflows":
+        if flag(data,"external"):
+            raise ValueError("Workflow pipeline is local only")
+        question=string(data,"question")
+        mode=retrieval_mode(data)
+        hits=retrieve(db,question,mode=mode)
+        return save(db,"workflow",research_packet(question,mode,hits,excerpt))
+    if route=="/api/workflow-reviews":
+        return workflow_review(db,data)
     if route=="/api/demo":
         marker=db.execute("INSERT OR IGNORE INTO markers(name) VALUES('demo-v1')")
         if not marker.rowcount:
@@ -194,11 +239,11 @@ def state(db):
 def overview(db):
     counts = {"evidence": db.execute("SELECT COUNT(*) FROM evidence").fetchone()[0],
               "shareable_evidence": db.execute("SELECT COUNT(*) FROM evidence WHERE shareable=1").fetchone()[0],
-              "briefs": 0, "experiments": 0, "decisions": 0, "audit_events": db.execute("SELECT COUNT(*) FROM audit").fetchone()[0]}
+              "briefs": 0, "experiments": 0, "decisions": 0, "workflows": 0, "reviews": 0, "audit_events": db.execute("SELECT COUNT(*) FROM audit").fetchone()[0]}
     statuses = dict.fromkeys(("proposed","approved","rejected"),0)
     for row in db.execute("SELECT kind,payload FROM records"):
         kind = row["kind"]
-        if kind in ("brief","experiment","decision"):
+        if kind in ("brief","experiment","decision","workflow","review"):
             counts[kind+"s"] += 1
         if kind == "decision":
             status = json.loads(row["payload"]).get("status")
@@ -238,10 +283,10 @@ def handler(path, token):
                 return self.send(200,(ROOT/"web"/name).read_bytes(),typ+"; charset=utf-8")
             if not self.authorized():
                 return
-            if self.path in ("/api/state","/api/overview","/api/graph"):
+            if self.path in ("/api/state","/api/overview","/api/graph","/api/workflows"):
                 with closing(connect(path)) as db:
                     db.execute("BEGIN")
-                    view={"/api/state":state,"/api/overview":overview,"/api/graph":graph}[self.path]
+                    view={"/api/state":state,"/api/overview":overview,"/api/graph":graph,"/api/workflows":workflows}[self.path]
                     return self.send(200,view(db))
             match=re.fullmatch(r"/api/evidence/([1-9][0-9]{0,17})",self.path)
             if match:

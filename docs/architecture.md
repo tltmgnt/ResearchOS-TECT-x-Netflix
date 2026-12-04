@@ -24,3 +24,7 @@ GET /api/overview computes counts across all local records and status counts acr
 ## v0.3 knowledge layer
 
 The optional `retrieval_mode: concept` on search and briefs uses local controlled-vocabulary expansion. The default lexical mode remains backward compatible. GET /api/graph derives an adjacency graph from persisted records and evidence; references are explicit while topic associations are inferred. No separate graph database or embedding service is required. See [knowledge model](knowledge.md).
+
+## v0.4 orchestration
+
+The orchestration.py module composes retrieval, extractive synthesis, rules-based critique and review planning. Workflow records and review records are immutable via the API. A new additive workflow_reviews table links one review per workflow. BEGIN IMMEDIATE serializes review transitions. Existing databases are upgraded by init. Graph review edges connect recent review and workflow nodes when both are in scope. No workflow executes operational actions or writes a decision automatically.

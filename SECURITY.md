@@ -9,3 +9,5 @@ Production gates: TLS, SSO, scoped authorization and tenant isolation, encryptio
 Overview exports contain recent research and decision payloads. Protect exports as carefully as source data. Full evidence reads and overview endpoints require the same workspace bearer token; no additional per-record permissions exist.
 
 The authenticated graph exposes evidence titles, record labels and topic associations. Treat them as workspace data. Concept matching runs locally; it does not relax the explicit shareability and consent checks for external model requests.
+
+The v0.4 orchestration pipeline is offline and rejects external mode. Workflow and review data are protected by the existing single bearer token. Review identities are self-reported; a recorded acceptance is not authenticated enterprise approval. Source hashes detect content differences when compared to originals but do not authenticate origin or prove truth.

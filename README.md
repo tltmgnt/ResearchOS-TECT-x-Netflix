@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v0.4 — research orchestration and human review
+
+Run a four-role local research pipeline from the dashboard. Each run stores a versioned evidence packet with source excerpts, SHA-256 hashes, limitations and suggested review steps. A missing-evidence run is blocked. Record one human review per run; acceptance is for analysis only, not a business decision. See [orchestration](docs/orchestration.md). The roles are deterministic functions, not autonomous LLM agents.
+
 ## v0.3 — concept retrieval and knowledge graph
 
 Select Concept expansion to match a small domain vocabulary (e.g. findability → discovery) without sending data externally. Ranking adds shared-concept counts to the lexical score, and results expose matched concepts. This is auditable rule-based semantic enrichment, not a learned embedding model. The graph explorer navigates stored evidence references and inferred topic associations. See [knowledge model](docs/knowledge.md).
@@ -57,6 +61,9 @@ All endpoints except GET /health require Authorization: Bearer TOKEN. POST requi
 | GET | /api/state | Records and audit |
 | GET | /api/overview | Workspace totals and recent records |
 | GET | /api/graph | Recent knowledge graph and evidence links |
+| GET | /api/workflows | Recent workflow runs and reviews |
+| POST | /api/workflows | Run local research pipeline |
+| POST | /api/workflow-reviews | Record human review |
 | GET | /api/evidence/{id} | Original evidence content |
 | POST | /api/demo | Load fictional records once |
 | POST | /api/evidence | Ingest evidence |

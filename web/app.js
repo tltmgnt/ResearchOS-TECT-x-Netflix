@@ -63,10 +63,10 @@ async function loadGraph() {
 byId("graph-refresh").onclick=()=>run(loadGraph);
 byId("graph-focus").onchange=renderGraph;
 async function refresh() {
-  const [data, overview] = await Promise.all([api("state"), api("overview")]);
+  const [data, overview, runs] = await Promise.all([api("state"), api("overview"), api("workflows")]);
   const metrics = byId("metrics");
   metrics.replaceChildren();
-  for (const key of ["evidence","briefs","experiments","decisions","audit_events"]) {
+  for (const key of ["evidence","briefs","experiments","decisions","workflows","reviews","audit_events"]) {
     const tile=document.createElement("div");
     const count=document.createElement("strong");
     count.textContent=overview.counts[key];
@@ -76,6 +76,7 @@ async function refresh() {
     metrics.append(tile);
   }
   byId("decisions-summary").textContent=Object.entries(overview.decision_status).map(([key,value])=>key+": "+value).join(" · ");
+  show("workflows", runs.workflows, r=>"#"+r.id+" · "+(r.review?.outcome || r.packet.status)+" · "+r.packet.question);
   show("inventory", data.evidence, r => "#" + r.id + " · " + r.title);
   show("records", data.records, r => "#" + r.id + " · " + r.kind + " · " + (r.payload.title || r.payload.name || r.payload.question));
   show("audit", data.audit, r => r.created + " · " + r.action + " · #" + r.target);
@@ -128,5 +129,14 @@ for (const id of ["evidence", "research", "experiment", "decision"]) {
     }
     if (id === "experiment") for (const key of ["control", "treatment", "control_n", "treatment_n"]) data[key] = Number(data[key]);
     run(() => submit(path, data));
+  });
+}
+
+for (const [id,path] of [["workflow","workflows"],["workflow-review","workflow-reviews"]]) {
+  byId(id).addEventListener("submit",event=>{
+    event.preventDefault();
+    const data=Object.fromEntries(new FormData(event.currentTarget));
+    if (id==="workflow-review") data.workflow_id=Number(data.workflow_id);
+    run(()=>submit(path,data));
   });
 }

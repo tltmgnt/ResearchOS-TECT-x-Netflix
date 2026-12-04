@@ -128,6 +128,45 @@ class HTTPTest(unittest.TestCase):
         self.assertTrue(all(s in ids and t in ids for s,_,t in edges))
         self.assertEqual(len(ids),len(g["nodes"]))
 
+    def test_workflow_and_review(self):
+        self.assertEqual(self.call("/api/workflows",auth=False)[0],401)
+        self.assertEqual(self.call("/api/workflow-reviews",{},auth=False)[0],401)
+        self.call("/api/demo",{})
+        with patch("app.model_draft",side_effect=AssertionError("No external calls")):
+            status,packet=self.call("/api/workflows",{"question":"findability","retrieval_mode":"concept"})
+        self.assertEqual(status,200)
+        self.assertEqual(packet["status"],"awaiting_review")
+        self.assertEqual(packet["evidence_ids"],[1,2])
+        self.assertEqual([s["role"] for s in packet["stages"]],["retriever","synthesizer","critic","planner"])
+        from hashlib import sha256
+        source=self.call("/api/evidence/1")[1]["body"]
+        self.assertEqual(packet["evidence"][0]["sha256"],sha256(source.encode()).hexdigest())
+        self.assertIn(packet["evidence"][0]["excerpt"],source)
+        review={"workflow_id":packet["id"],"reviewer":"Demo","outcome":"accepted_for_analysis","rationale":"Reviewed sources"}
+        status,result=self.call("/api/workflow-reviews",review)
+        self.assertEqual(status,200)
+        self.assertEqual(result["evidence_ids"],[1,2])
+        self.assertEqual(self.call("/api/workflow-reviews",review)[0],400)
+        runs=self.call("/api/workflows")[1]["workflows"]
+        self.assertEqual(runs[0]["review"]["outcome"],"accepted_for_analysis")
+        counts=self.call("/api/overview")[1]["counts"]
+        self.assertEqual((counts["workflows"],counts["reviews"],counts["decisions"]),(1,1,0))
+        edges=self.call("/api/graph")[1]["edges"]
+        self.assertIn({"source":"record:"+str(result["id"]),"relation":"reviews","target":"record:"+str(packet["id"])},edges)
+
+    def test_workflow_blocked(self):
+        status,packet=self.call("/api/workflows",{"question":"discovery"})
+        self.assertEqual(status,200)
+        self.assertEqual(packet["status"],"blocked_no_evidence")
+        self.assertEqual(packet["evidence_ids"],[])
+        review={"workflow_id":packet["id"],"reviewer":"Demo","outcome":"accepted_for_analysis","rationale":"No sources"}
+        self.assertEqual(self.call("/api/workflow-reviews",review)[0],400)
+        review["outcome"]="needs_revision"
+        self.assertEqual(self.call("/api/workflow-reviews",review)[0],200)
+        self.assertEqual(self.call("/api/workflows",{"question":"x","external":True})[0],400)
+        review["workflow_id"]=999
+        self.assertEqual(self.call("/api/workflow-reviews",review)[0],400)
+
     def test_external_eligible_only(self):
         self.call("/api/demo",{})
         _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})
