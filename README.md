@@ -1,3 +1,59 @@
 # ResearchOS-TECT × Netflix
 
-Independent proposed strategic integration framework. Not affiliated with, endorsed by, or connected to Netflix. No proprietary Netflix data or systems are included.
+Independent, proposed strategic integration framework for AI-native research intelligence, institutional knowledge, experimentation, product innovation, and evidence-driven executive decision-making, aligned with CPTO leadership domain.
+
+**Not affiliated with, endorsed by, or integrated with Netflix.** No Netflix credentials, internal systems, proprietary datasets or executive approval are implied. All demo records are fictional.
+
+## Run locally
+
+Requires Python 3.11+; no third-party dependencies.
+
+```sh
+git clone https://github.com/tltmgnt/ResearchOS-TECT-x-Netflix.git
+cd ResearchOS-TECT-x-Netflix
+export RESEARCHOS_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+echo "$RESEARCHOS_TOKEN"
+python app.py
+```
+
+Open http://127.0.0.1:8080 and paste the token. Use **Load fictional demo**, then search for "discovery", create a brief, log an experiment, and record a decision referencing evidence IDs. Data persists in SQLite. Set RESEARCHOS_DB to change the database path.
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+Docker (local development only):
+```sh
+docker compose up --build
+```
+Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
+
+## Workflow
+
+1. Ingest a source title, provenance and text; explicit permission to transmit externally defaults to false.
+2. Retrieve matching evidence with deterministic lexical ranking and stable evidence IDs.
+3. Generate an extractive research brief with verbatim excerpts, or explicitly select optional model synthesis.
+4. Record descriptive control/treatment experiment metrics with sample sizes and evidence links.
+5. Record a proposed or approved decision with a human-supplied rationale and evidence links.
+6. Review persisted records and audit events in the dashboard.
+
+The optional model mode is disabled by default. To enable it, set RESEARCHOS_ENABLE_MODEL=1, OPENAI_API_KEY and OPENAI_MODEL (a model available to your account). Only evidence explicitly marked shareable is sent to the OpenAI Chat Completions API, along with your question; obtain permission for both before use. Model output is untrusted draft text, not verified conclusions. The evidence list is attached separately; no automated decision or execution occurs. Never use real Netflix or personal data in this demo.
+
+## HTTP API
+
+All endpoints except GET /health require Authorization: Bearer TOKEN. POST requires application/json. See [API and architecture](docs/architecture.md).
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /health | Service liveness |
+| GET | /api/state | Records and audit |
+| POST | /api/demo | Load fictional records once |
+| POST | /api/evidence | Ingest evidence |
+| POST | /api/search | Retrieve evidence |
+| POST | /api/briefs | Persist a research brief |
+| POST | /api/experiments | Persist experiment observations |
+| POST | /api/decisions | Persist human decision |
+
+## Pilot scope
+
+See [pilot plan](docs/pilot.md) and [security model](SECURITY.md). This is a single-workspace reference MVP, not production software. Enterprise identity, fine-grained authorization, data deletion/retention, verified data connectors, statistical inference, evaluations, backups and operational approval are future gates.

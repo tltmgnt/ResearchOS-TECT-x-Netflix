@@ -1,0 +1,86 @@
+import json
+import os
+import tempfile
+import threading
+import unittest
+import urllib.request
+import urllib.error
+from unittest.mock import patch
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+import app
+
+class HTTPTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.path=str(Path(self.tmp.name)/"test.db")
+        app.init(self.path)
+        self.token="test-token-long-enough-for-tests"
+        self.server=ThreadingHTTPServer(("127.0.0.1",0),app.handler(self.path,self.token))
+        self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
+        self.thread.start()
+        self.base="http://127.0.0.1:"+str(self.server.server_port)
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join()
+        self.tmp.cleanup()
+
+    def call(self,path,data=None,auth=True):
+        headers={"Content-Type":"application/json"}
+        if auth:
+            headers["Authorization"]="Bearer "+self.token
+        req=urllib.request.Request(self.base+path, data=None if data is None else json.dumps(data).encode(),headers=headers)
+        try:
+            with urllib.request.urlopen(req) as res:
+                return res.status,json.load(res)
+        except urllib.error.HTTPError as err:
+            return err.code,json.load(err)
+
+    def test_end_to_end(self):
+        self.assertEqual(self.call("/health",auth=False)[0],200)
+        self.assertEqual(self.call("/api/state",auth=False)[0],401)
+        with urllib.request.urlopen(self.base+"/") as res:
+            self.assertIn(b"ResearchOS-TECT",res.read())
+        self.assertTrue(self.call("/api/demo",{})[1]["loaded"])
+        self.assertFalse(self.call("/api/demo",{})[1]["loaded"])
+        status,created=self.call("/api/evidence",{"title":"Discovery research","source":"synthetic://test","body":"Discovery improved in this fictional example."})
+        self.assertEqual(status,200)
+        i=created["id"]
+        hits=self.call("/api/search",{"question":"discovery"})[1]["results"]
+        self.assertIn(i,[h["id"] for h in hits])
+        status,brief=self.call("/api/briefs",{"question":"discovery"})
+        self.assertEqual(status,200)
+        self.assertIn(i,[h["id"] for h in brief["evidence"]])
+        status,experiment=self.call("/api/experiments",{"name":"Test","metric":"rate","control":0.3,"treatment":0.4,"control_n":100,"treatment_n":100,"evidence_ids":[i]})
+        self.assertEqual(status,200)
+        self.assertAlmostEqual(experiment["difference"],0.1)
+        self.assertEqual(self.call("/api/decisions",{"title":"Review","reviewer":"Demo","rationale":"More evidence needed","status":"proposed","evidence_ids":[i]})[0],200)
+        state=self.call("/api/state")[1]
+        self.assertEqual(len(state["records"]),3)
+        self.assertEqual(len(state["audit"]),7)
+        app.init(self.path)
+        self.assertEqual(len(self.call("/api/state")[1]["records"]),3)
+
+    def test_validation_and_privacy(self):
+        self.call("/api/demo",{})
+        self.assertEqual(self.call("/api/briefs",{"question":"discovery","external":True})[0],400)
+        self.assertEqual(self.call("/api/briefs",{"question":"discovery","external":True,"consent":True})[0],400)
+        self.assertEqual(self.call("/api/briefs",{"question":"zzzz-no-match"})[0],400)
+        self.assertEqual(self.call("/api/decisions",{"title":"x","reviewer":"y","rationale":"z","status":"approved","evidence_ids":[999]})[0],400)
+        self.assertEqual(self.call("/api/evidence",{"title":"a","source":"b","body":"c","shareable":"true"})[0],400)
+        self.assertEqual(self.call("/api/evidence",{"title":"a"},auth=False)[0],401)
+        self.assertEqual(self.call("/api/unknown",{})[0],404)
+
+    def test_external_eligible_only(self):
+        self.call("/api/demo",{})
+        _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})
+        with patch("app.model_draft",return_value="Draft") as model:
+            status,result=self.call("/api/briefs",{"question":"discovery","external":True,"consent":True})
+            self.assertEqual(status,200)
+            self.assertEqual([h["id"] for h in result["evidence"]],[item["id"]])
+            self.assertEqual([h["id"] for h in model.call_args.args[1]],[item["id"]])
+
+if __name__=="__main__":
+    unittest.main()

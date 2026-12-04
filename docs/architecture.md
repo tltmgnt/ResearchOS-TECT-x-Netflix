@@ -1,0 +1,18 @@
+# Architecture
+
+Browser (static HTML/JS) → authenticated JSON API → SQLite evidence, records, audit.
+Search uses lexical token overlap with title weighting and a five-document limit. Briefs store stable evidence IDs and verbatim excerpts; optional external synthesis uses only approved evidence and is marked unverified. Experiments log descriptive values and sample sizes, not statistical significance. Decisions record human-supplied status and rationale; no workflow triggers external actions.
+
+## API payload examples
+
+- /api/evidence: {"title":"Fictional interview","source":"synthetic://1","body":"Discovery needs clearer filters.","shareable":false}
+- /api/search: {"question":"discovery"}
+- /api/briefs: {"question":"discovery","external":false}
+- /api/experiments: {"name":"Fictional test","metric":"rate (fraction)","control":0.31,"treatment":0.34,"control_n":100,"treatment_n":100,"evidence_ids":[1]}
+- /api/decisions: {"title":"Extend research","reviewer":"Demo reviewer","rationale":"Insufficient evidence for rollout","status":"proposed","evidence_ids":[1]}
+
+IDs must exist in the current database. Responses are JSON. State returns the most recent 100 records per category; search reads the full evidence table. POST mutations and audit events are transactional. There is no delete or edit API in the MVP.
+
+## Integration boundaries
+
+Potential adapters for research repositories, experimentation platforms and product telemetry are conceptual only. No Netflix API is assumed. Before integrating, require approved API contracts, scoped service identities, privacy review, schema mappings, provenance and retention policies, and a sandbox environment. Do not scrape or bypass access controls.

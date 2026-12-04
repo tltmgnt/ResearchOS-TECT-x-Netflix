@@ -1,0 +1,18 @@
+services:
+  researchos:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      RESEARCHOS_TOKEN: "${RESEARCHOS_TOKEN:?Set a strong workspace token}"
+      RESEARCHOS_ENABLE_MODEL: "${RESEARCHOS_ENABLE_MODEL:-0}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-}"
+    volumes:
+      - researchos-data:/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  researchos-data:
