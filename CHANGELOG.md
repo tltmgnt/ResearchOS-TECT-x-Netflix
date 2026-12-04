@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1 — scoped integration transport
+- Dedicated namespace-bound connector role with no workspace read access.
+- Explicit operator-run API push client, compatibility discovery and destination safeguards.
+- Connector permission, namespace, replay and redirect regression tests.
+
 ## 1.0 — integrated reference platform
 - Version discovery, integrated isolated validation, executive brief and release checklist.
 - CI includes a complete fictional HTTP workflow and verified recovery scenario.

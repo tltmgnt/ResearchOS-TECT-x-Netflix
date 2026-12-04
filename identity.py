@@ -11,10 +11,11 @@ class Principal:
     role: str
 
 ACTOR = ContextVar("actor",default="local-system")
-ROLES = {"admin","researcher","reviewer","viewer"}
+ROLES = {"admin","researcher","reviewer","viewer","connector"}
 READ_ROUTES = {"/api/state","/api/overview","/api/graph","/api/workflows","/api/me","/api/capabilities"}
 WRITE_ROUTES = {
     "viewer": {"/api/search"},
+    "connector": {"/api/import","/api/exchange/import"},
     "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows","/api/evaluations","/api/exchange/export","/api/exchange/import","/api/pilot-plans"},
     "reviewer": {"/api/search","/api/decisions","/api/workflow-reviews","/api/pilot-assessments"},
 }
@@ -34,6 +35,8 @@ def credentials(admin_token, named_json=""):
                 raise ValueError("Invalid principal name")
             if not isinstance(role,str) or role not in ROLES:
                 raise ValueError("Invalid principal role")
+            if role=="connector" and not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}",name):
+                raise ValueError("Connector principal name must be a valid source namespace")
             entries.append((token,Principal(name,role)))
     tokens=set()
     names=set()
@@ -56,6 +59,8 @@ def authenticate(header,entries):
 
 def allowed(principal,method,path):
     if method=="GET":
+        if principal.role=="connector":
+            return path in ("/api/me","/api/capabilities")
         if path=="/api/metrics":
             return principal.role=="admin"
         return path in READ_ROUTES or re.fullmatch(r"/api/evidence/[1-9][0-9]{0,17}",path) is not None
@@ -67,6 +72,8 @@ def known_route(method,path):
     return allowed(Principal("local-admin","admin"),method,path)
 
 def constrain(principal,path,data):
+    if principal.role=="connector" and data.get("source_system")!=principal.name:
+        raise PermissionError("Connector source namespace must match its configured identity")
     if principal.role!="admin":
         if path=="/api/evidence" and data.get("shareable",False) is not False:
             raise PermissionError("Only administrators may mark evidence shareable")

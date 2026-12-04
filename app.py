@@ -344,7 +344,7 @@ def handler(path, token, named_json=""):
             if self.path=="/api/metrics":
                 return self.send(200,metrics.snapshot())
             if self.path=="/api/capabilities":
-                return self.send(200,{"api_version":"1.0","exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False},"role":self.principal.role})
+                return self.send(200,{"api_version":"1.1","exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False,"push_client_supported":True,"connector_namespace":self.principal.name if self.principal.role=="connector" else None},"role":self.principal.role})
             if self.path=="/api/me":
                 return self.send(200,{"name":self.principal.name,"role":self.principal.role})
             if self.path in ("/api/state","/api/overview","/api/graph","/api/workflows"):

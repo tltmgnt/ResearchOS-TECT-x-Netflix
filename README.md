@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v1.1 — scoped integration principals and push client
+
+A dedicated connector principal can submit authorized evidence batches or exchange envelopes only to its configured source namespace. It cannot read workspace data, search, export, request AI, or review decisions. The operator-run `connector_client.py` negotiates API compatibility before transfer and uses verified HTTPS or literal loopback HTTP; redirects and environment proxies are disabled. See [connector integration guide](docs/connectors.md). No third-party service is connected automatically.
+
 ## v1.0 — integrated reference platform
 
 Run `python validate_release.py` to exercise the complete fictional workflow in isolated temporary workspaces. It checks access controls, retrieval, briefs, orchestration, experiment/decision records, pilot acceptance, data exchange, metrics and verified recovery. It generates temporary credentials and never connects to a configured workspace. See [release checklist](docs/release.md), [executive brief](docs/executive-brief.md) and [changelog](CHANGELOG.md). A successful validation is a reference-platform milestone, not production certification.

@@ -52,3 +52,7 @@ pilot.py registers immutable plan records and validates assessment records again
 ## v1.0 integrated validation
 
 validate_release.py exercises actual local HTTP services backed by temporary SQLite databases and random role credentials. It validates the complete fictional workflow, two-workspace exchange, administrator-only metrics and recovery into a fresh database. The CI workflow runs it alongside regression tests, JavaScript syntax checking and container smoke tests. The release is a local reference implementation; production approvals remain separate.
+
+## v1.1 integration transport
+
+The connector role has a separate deny-by-default GET policy and only two ingestion POST routes. Its configured principal name is the permitted source namespace. The standalone connector_client.py makes an operator-authorized push to a selected ResearchOS origin after capability negotiation. It is not a server-side remote fetcher or an automated sync service. See [connector guide](connectors.md).

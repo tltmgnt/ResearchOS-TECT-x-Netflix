@@ -22,3 +22,7 @@ All roles read the entire single workspace, including audit events. This is loca
 POST /api/import accepts {"source_system":"research_export","items":[{"external_id":"r1","title":"Fictional note","source":"synthetic://r1","body":"Discovery note"}]}. Max 50 items and existing 128 KiB request limit. Only admin/researcher may import. All records are non-shareable. No URL retrieval or remote calls take place. The import source-system/external-ID pair is unique; repeating the same normalized payload returns the existing ID, conflicting payloads reject and roll back the whole batch. An audit event records each successful batch attempt. Source identifiers are supplied by the caller, not independently verified.
 
 Production integration requires authorized source contracts, managed secrets, SSO, scoped tenant/data access and privacy approval. No Netflix integration or approval exists.
+
+## v1.1 connector service principal
+
+A connector role is distinct from the four human-oriented roles above. Its name must be a lowercase valid source namespace. It can only GET /api/me and /api/capabilities and POST /api/import and /api/exchange/import, with source_system equal to that name. It has no general workspace read or search permission. See [connector guide](connectors.md).
