@@ -98,11 +98,41 @@ class HTTPTest(unittest.TestCase):
                 self.assertEqual(status,200)
                 self.assertEqual([hit["id"] for hit in result["results"]],expected)
 
+    def test_concept_retrieval(self):
+        self.call("/api/demo",{})
+        self.assertEqual(self.call("/api/search",{"question":"findability"})[1]["results"],[])
+        status,result=self.call("/api/search",{"question":"findability","retrieval_mode":"concept"})
+        self.assertEqual(status,200)
+        self.assertEqual([h["id"] for h in result["results"]],[1,2])
+        self.assertEqual(result["results"][0]["matched_concepts"],["discovery"])
+        self.assertEqual(self.call("/api/search",{"question":"findability","retrieval_mode":"bad"})[0],400)
+        status,brief=self.call("/api/briefs",{"question":"findability","retrieval_mode":"concept"})
+        self.assertEqual(status,200)
+        self.assertEqual(brief["retrieval_mode"],"concept")
+        self.assertEqual(brief["evidence"][0]["matched_concepts"],["discovery"])
+        self.assertEqual(self.call("/api/search",{"question":"zzzz-no-match","retrieval_mode":"concept"})[1]["results"],[])
+
+    def test_knowledge_graph(self):
+        self.assertEqual(self.call("/api/graph",auth=False)[0],401)
+        self.assertEqual(self.call("/api/graph")[1]["nodes"],[])
+        self.call("/api/demo",{})
+        _,brief=self.call("/api/briefs",{"question":"discovery"})
+        _,decision=self.call("/api/decisions",{"title":"Review","reviewer":"Demo","rationale":"Review first","status":"proposed","evidence_ids":[1]})
+        status,g=self.call("/api/graph")
+        self.assertEqual(status,200)
+        ids={n["id"] for n in g["nodes"]}
+        edges={(e["source"],e["relation"],e["target"]) for e in g["edges"]}
+        self.assertIn(("record:"+str(brief["id"]),"references","evidence:1"),edges)
+        self.assertIn(("record:"+str(decision["id"]),"references","evidence:1"),edges)
+        self.assertIn(("evidence:1","mentions_topic","topic:discovery"),edges)
+        self.assertTrue(all(s in ids and t in ids for s,_,t in edges))
+        self.assertEqual(len(ids),len(g["nodes"]))
+
     def test_external_eligible_only(self):
         self.call("/api/demo",{})
         _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})
         with patch("app.model_draft",return_value="Draft") as model:
-            status,result=self.call("/api/briefs",{"question":"discovery","external":True,"consent":True})
+            status,result=self.call("/api/briefs",{"question":"findability","retrieval_mode":"concept","external":True,"consent":True})
             self.assertEqual(status,200)
             self.assertEqual([h["id"] for h in result["evidence"]],[item["id"]])
             self.assertEqual([h["id"] for h in model.call_args.args[1]],[item["id"]])

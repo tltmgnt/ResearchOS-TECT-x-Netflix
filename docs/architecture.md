@@ -20,3 +20,7 @@ Potential adapters for research repositories, experimentation platforms and prod
 ## Executive overview (v0.2)
 
 GET /api/overview computes counts across all local records and status counts across decisions, plus the latest ten records. GET /api/evidence/{id} retrieves the stored source text by positive ID. Both require bearer authorization. The UI can export the overview as JSON; the export is not a complete backup or independently verified executive report. Search removes a small English stop-word set and remains lexical, not semantic. Synthetic fixtures test known retrieval behavior.
+
+## v0.3 knowledge layer
+
+The optional `retrieval_mode: concept` on search and briefs uses local controlled-vocabulary expansion. The default lexical mode remains backward compatible. GET /api/graph derives an adjacency graph from persisted records and evidence; references are explicit while topic associations are inferred. No separate graph database or embedding service is required. See [knowledge model](knowledge.md).

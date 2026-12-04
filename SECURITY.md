@@ -7,3 +7,5 @@ No model requests are made by default. Optional external mode requires deploymen
 Production gates: TLS, SSO, scoped authorization and tenant isolation, encryption and key rotation, retention/deletion and access reviews, data classification and DLP, immutable audit export, request limits, backups and recovery testing, model risk evaluations, legal/privacy approval, and verified integration contracts. Report vulnerabilities privately to the repository owner; do not publish secrets or sensitive data in issues.
 
 Overview exports contain recent research and decision payloads. Protect exports as carefully as source data. Full evidence reads and overview endpoints require the same workspace bearer token; no additional per-record permissions exist.
+
+The authenticated graph exposes evidence titles, record labels and topic associations. Treat them as workspace data. Concept matching runs locally; it does not relax the explicit shareability and consent checks for external model requests.

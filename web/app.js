@@ -27,6 +27,41 @@ function show(id, rows, title) {
   }
   if (!rows.length) target.textContent = "No records yet.";
 }
+let currentGraph = null;
+function renderGraph() {
+  const target=byId("graph-links");
+  target.replaceChildren();
+  if (!currentGraph) return;
+  const chosen=byId("graph-focus").value;
+  const nodes=new Map(currentGraph.nodes.map(n=>[n.id,n]));
+  const edges=currentGraph.edges.filter(e=>e.source===chosen || e.target===chosen);
+  if (!chosen) { target.textContent="Choose a node to explore its connections."; return; }
+  if (!edges.length) { target.textContent="No linked nodes in this graph."; return; }
+  for (const edge of edges) {
+    const other=nodes.get(edge.source===chosen?edge.target:edge.source);
+    const row=document.createElement("div");
+    row.className="graph-link";
+    const label=document.createElement("span");
+    label.textContent=(edge.source===chosen?"→ ":"← ")+edge.relation.replaceAll("_"," ");
+    const button=document.createElement("button");
+    button.textContent=other.kind+" · "+other.label+" ("+other.id+")";
+    button.onclick=()=>{byId("graph-focus").value=other.id;renderGraph();};
+    row.append(label,button);
+    target.append(row);
+  }
+}
+async function loadGraph() {
+  currentGraph=await api("graph");
+  const focus=byId("graph-focus");
+  const previous=focus.value;
+  focus.replaceChildren(new Option("Choose a node",""));
+  for (const node of currentGraph.nodes) focus.add(new Option(node.kind+" · "+node.label+" ("+node.id+")",node.id));
+  if (currentGraph.nodes.some(n=>n.id===previous)) focus.value=previous;
+  byId("graph-summary").textContent=currentGraph.nodes.length+" nodes · "+currentGraph.edges.length+" links. Recent graph scope; linked older evidence included.";
+  renderGraph();
+}
+byId("graph-refresh").onclick=()=>run(loadGraph);
+byId("graph-focus").onchange=renderGraph;
 async function refresh() {
   const [data, overview] = await Promise.all([api("state"), api("overview")]);
   const metrics = byId("metrics");
@@ -44,6 +79,7 @@ async function refresh() {
   show("inventory", data.evidence, r => "#" + r.id + " · " + r.title);
   show("records", data.records, r => "#" + r.id + " · " + r.kind + " · " + (r.payload.title || r.payload.name || r.payload.question));
   show("audit", data.audit, r => r.created + " · " + r.action + " · #" + r.target);
+  if (currentGraph) await loadGraph();
   status("Workspace connected. Showing latest 100 records per section.");
 }
 async function run(fn) {

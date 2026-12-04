@@ -10,6 +10,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from knowledge import semantic_score, graph
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 128 * 1024
@@ -66,21 +67,25 @@ def evidence(db, data):
 def terms(text):
     return set(re.findall(r"[a-z0-9]+", text.lower())) - STOP_WORDS
 
-def retrieve(db, question, shareable_only=False):
+def retrieve(db, question, shareable_only=False, mode='lexical'):
     query = terms(question)
     rows = db.execute("SELECT * FROM evidence WHERE shareable >= ?", (int(shareable_only),))
     ranked = []
     for row in rows:
         item = dict(row)
-        score = len(query & terms(item["body"])) + 2 * len(query & terms(item["title"]))
+        lexical = len(query & terms(item["body"])) + 2 * len(query & terms(item["title"]))
+        matched = semantic_score(question,item["title"]+" "+item["body"]) if mode=="concept" else []
+        score = lexical + len(matched)
         if score:
             item["score"] = score
+            item["lexical_score"] = lexical
+            item["matched_concepts"] = matched
             ranked.append(item)
     return sorted(ranked, key=lambda item: (-item["score"], item["id"]))[:5]
 
-def excerpt(body, question):
+def excerpt(body, question, mode='lexical'):
     chunks = re.split(r"(?<=[.!?])\s+|\n+", body)
-    best = max(chunks, key=lambda part: len(terms(part) & terms(question)))
+    best = max(chunks, key=lambda part: len(terms(part) & terms(question)) + (len(semantic_score(question,part)) if mode=='concept' else 0))
     return best[:700]
 
 def linked_ids(db,data):
@@ -133,6 +138,12 @@ def sample(data,key):
         raise ValueError("Invalid " + key)
     return value
 
+def retrieval_mode(data):
+    mode = data.get("retrieval_mode", "lexical")
+    if mode not in ("lexical","concept"):
+        raise ValueError("Invalid retrieval_mode")
+    return mode
+
 def dispatch(db, route, data):
     if route=="/api/demo":
         marker=db.execute("INSERT OR IGNORE INTO markers(name) VALUES('demo-v1')")
@@ -144,19 +155,21 @@ def dispatch(db, route, data):
     if route=="/api/evidence":
         return evidence(db,data)
     if route=="/api/search":
-        return {"results":retrieve(db,string(data,"question"))}
+        mode = retrieval_mode(data)
+        return {"retrieval_mode":mode,"results":retrieve(db,string(data,"question"),mode=mode)}
     if route=="/api/briefs":
         question=string(data,"question")
         external=flag(data,"external")
         if external and not flag(data,"consent"):
             raise ValueError("Explicit consent is required for external transmission")
-        hits=retrieve(db,question,external)
+        mode=retrieval_mode(data)
+        hits=retrieve(db,question,external,mode)
         if not hits:
             raise ValueError("No matching eligible evidence; ingest or refine your question")
         refs=[{"id":h["id"],"title":h["title"],"source":h["source"],
-               "excerpt":excerpt(h["body"][:4000] if external else h["body"],question)} for h in hits]
+               "excerpt":excerpt(h["body"][:4000] if external else h["body"],question,mode),"matched_concepts":h["matched_concepts"]} for h in hits]
         draft=model_draft(question,hits) if external else "\n".join("Evidence #"+str(r["id"])+": "+r["excerpt"] for r in refs)
-        return save(db,"brief",{"question":question,"mode":"external-unverified" if external else "extractive",
+        return save(db,"brief",{"question":question,"retrieval_mode":mode,"mode":"external-unverified" if external else "extractive",
             "draft":draft,"evidence":refs,"limitations":"Retrieved excerpts are incomplete; review originals. No causal or decision conclusion is established."})
     if route=="/api/experiments":
         name, metric=string(data,"name",200),string(data,"metric",200)
@@ -225,10 +238,11 @@ def handler(path, token):
                 return self.send(200,(ROOT/"web"/name).read_bytes(),typ+"; charset=utf-8")
             if not self.authorized():
                 return
-            if self.path in ("/api/state","/api/overview"):
+            if self.path in ("/api/state","/api/overview","/api/graph"):
                 with closing(connect(path)) as db:
                     db.execute("BEGIN")
-                    return self.send(200,state(db) if self.path=="/api/state" else overview(db))
+                    view={"/api/state":state,"/api/overview":overview,"/api/graph":graph}[self.path]
+                    return self.send(200,view(db))
             match=re.fullmatch(r"/api/evidence/([1-9][0-9]{0,17})",self.path)
             if match:
                 with closing(connect(path)) as db:

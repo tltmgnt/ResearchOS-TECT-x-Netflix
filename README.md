@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v0.3 — concept retrieval and knowledge graph
+
+Select Concept expansion to match a small domain vocabulary (e.g. findability → discovery) without sending data externally. Ranking adds shared-concept counts to the lexical score, and results expose matched concepts. This is auditable rule-based semantic enrichment, not a learned embedding model. The graph explorer navigates stored evidence references and inferred topic associations. See [knowledge model](docs/knowledge.md).
+
 ## v0.2 — executive visibility and retrieval quality
 
 The overview displays workspace-wide record counts, decision status totals and an export of the ten most recent records. Inspect original evidence by ID. Exports may contain sensitive data; keep them local and protected. Search ignores common English stop words. Fixture tests check exact retrieval and no-match behavior; they do not establish real-world retrieval quality.
@@ -52,6 +56,7 @@ All endpoints except GET /health require Authorization: Bearer TOKEN. POST requi
 | GET | /health | Service liveness |
 | GET | /api/state | Records and audit |
 | GET | /api/overview | Workspace totals and recent records |
+| GET | /api/graph | Recent knowledge graph and evidence links |
 | GET | /api/evidence/{id} | Original evidence content |
 | POST | /api/demo | Load fictional records once |
 | POST | /api/evidence | Ingest evidence |
