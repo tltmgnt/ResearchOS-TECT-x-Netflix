@@ -34,7 +34,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - run: node --check web/app.js
-      - run: docker build -t researchos-reference .
+      - run: docker build -t researchos-reference -t researchos-reference:2.4 .
+      - name: Render Kubernetes sandbox resources
+        run: kubectl kustomize deploy/kubernetes > /tmp/researchos-kubernetes.yaml
+      - name: Disposable Kubernetes deployment and persistence smoke
+        timeout-minutes: 15
+        run: bash scripts/kind_smoke.sh
 
       - name: Container readiness and persistence smoke test
         run: |

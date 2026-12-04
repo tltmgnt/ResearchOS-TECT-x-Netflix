@@ -49,3 +49,7 @@ Install requirements-backup.txt before running the full regression suite. Encryp
 ## v2.3 audit acceptance
 
 Regression and integrated validation cover chain consistency, transactional rollback, retained prefix verification, role controls and restored audit head. Separately trusted checkpoint retention and independent audit review are operational requirements, not implemented external services.
+
+## v2.4 deployment validation
+
+Static deployment contract tests run with the Python suite. CI renders Kustomize resources and runs scripts/kind_smoke.sh in a new disposable cluster with a locally built image, validates authentication and readiness, then replaces the pod and checks PVC and audit checkpoint persistence. The exact CI result must be checked before claiming this scenario passed. Default kind networking does not establish NetworkPolicy enforcement, production storage behavior, external TLS, availability or real cloud authorization.

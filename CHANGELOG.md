@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4 — Kubernetes sandbox deployment
+- Declarative Kustomize resources, restricted pod settings, local-only image, single-writer deployment and persistent volume.
+- Default-deny network policy, operator-provisioned secret, probes and resource limits.
+- Static manifest contract tests and disposable kind rollout/restart/persistence smoke.
+
 ## 2.3 — audit integrity and governance evidence
 - Transactional workspace audit hash linkage, versioned chain identity and legacy baseline migration.
 - Administrator verification, offline checkpoints, prefix verification and recovery checks.

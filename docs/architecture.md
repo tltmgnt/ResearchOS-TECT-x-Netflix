@@ -104,3 +104,7 @@ protected_backup.py is a separate optional POSIX host tool, not part of the HTTP
 ## v2.3 audit linkage
 
 audit_chain.py links the existing audit event fields with SHA-256 and previous digest, using a random chain identity and persisted head/count. Writes share the event transaction. Migration baselines old rows once; startup and backup verification inspect the full chain. Trusted external checkpoints can be compared to a current prefix without sending event bodies. No external service or signature is configured.
+
+## v2.4 Kubernetes sandbox
+
+The Kustomize base under deploy/kubernetes packages the existing image in a single-replica Recreate deployment with persistent SQLite storage, a non-root restricted pod and a ClusterIP service. Both optional external providers are disabled. NetworkPolicy requests deny-all ingress/egress; enforcement depends on the CNI. The runtime remains single-writer and does not implement distributed storage or HA. See kubernetes.md.

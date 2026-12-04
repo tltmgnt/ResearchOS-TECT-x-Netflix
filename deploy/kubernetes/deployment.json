@@ -1,0 +1,163 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "researchos",
+    "labels": {
+      "app.kubernetes.io/name": "researchos"
+    }
+  },
+  "spec": {
+    "replicas": 1,
+    "strategy": {
+      "type": "Recreate"
+    },
+    "revisionHistoryLimit": 2,
+    "progressDeadlineSeconds": 300,
+    "selector": {
+      "matchLabels": {
+        "app.kubernetes.io/name": "researchos"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/name": "researchos"
+        }
+      },
+      "spec": {
+        "serviceAccountName": "researchos",
+        "automountServiceAccountToken": false,
+        "enableServiceLinks": false,
+        "terminationGracePeriodSeconds": 90,
+        "securityContext": {
+          "runAsNonRoot": true,
+          "runAsUser": 65532,
+          "runAsGroup": 65532,
+          "fsGroup": 65532,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "containers": [
+          {
+            "name": "researchos",
+            "image": "researchos-reference:2.4",
+            "imagePullPolicy": "Never",
+            "ports": [
+              {
+                "name": "http",
+                "containerPort": 8080
+              }
+            ],
+            "env": [
+              {
+                "name": "RESEARCHOS_TOKEN",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "researchos-access",
+                    "key": "RESEARCHOS_TOKEN"
+                  }
+                }
+              },
+              {
+                "name": "RESEARCHOS_DB",
+                "value": "/data/researchos.db"
+              },
+              {
+                "name": "RESEARCHOS_HOST",
+                "value": "0.0.0.0"
+              },
+              {
+                "name": "RESEARCHOS_ENABLE_MODEL",
+                "value": "0"
+              },
+              {
+                "name": "RESEARCHOS_FEDERATION",
+                "value": ""
+              },
+              {
+                "name": "RESEARCHOS_WORKERS",
+                "value": "4"
+              },
+              {
+                "name": "RESEARCHOS_SOCKET_TIMEOUT",
+                "value": "15"
+              }
+            ],
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            },
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "512Mi"
+              }
+            },
+            "startupProbe": {
+              "httpGet": {
+                "path": "/ready",
+                "port": "http"
+              },
+              "periodSeconds": 2,
+              "timeoutSeconds": 5,
+              "failureThreshold": 60
+            },
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/ready",
+                "port": "http"
+              },
+              "periodSeconds": 5,
+              "timeoutSeconds": 5,
+              "failureThreshold": 3
+            },
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/health",
+                "port": "http"
+              },
+              "periodSeconds": 10,
+              "timeoutSeconds": 5,
+              "failureThreshold": 6
+            },
+            "volumeMounts": [
+              {
+                "name": "data",
+                "mountPath": "/data"
+              },
+              {
+                "name": "tmp",
+                "mountPath": "/tmp"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "data",
+            "persistentVolumeClaim": {
+              "claimName": "researchos-data"
+            }
+          },
+          {
+            "name": "tmp",
+            "emptyDir": {
+              "sizeLimit": "64Mi"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

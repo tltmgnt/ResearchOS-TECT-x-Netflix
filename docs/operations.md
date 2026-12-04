@@ -36,3 +36,7 @@ Use the host-only protected_backup.py CLI with the optional requirements-backup.
 ## v2.3 audit integrity
 
 Verify and retain checkpoints independently from workspace storage using audit_chain.py. If verification fails, stop writes and preserve original evidence and checkpoints; do not delete markers or rebuild the chain to mask discrepancies. Older backups require migration before current verification; preserve the original and document the first baseline. See audit-integrity.md.
+
+## v2.4 deployment option
+
+See kubernetes.md for an isolated, local kind sandbox, PVC persistence and controlled teardown. The app remains single-writer; do not scale replicas or use simultaneous writers to a shared database. Back up outside the PVC before upgrade. Namespace/PVC deletion may destroy the underlying data. Do not apply manifests to an unapproved cluster.

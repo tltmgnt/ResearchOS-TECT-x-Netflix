@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v2.4 — Kubernetes sandbox deployment
+
+A Kustomize manifest set defines a restricted, single-replica, persistent SQLite sandbox with a ClusterIP service, explicit secret provisioning, resource limits, startup/readiness/liveness probes and default-deny network policy. CI includes a disposable kind deployment and restart/persistence smoke test. No cloud resources are provisioned by this repository, no image is published and no production exposure is supported. See [Kubernetes deployment guide](docs/kubernetes.md).
+
 ## v2.3 — tamper-evident audit linkage
 
 Application audit events now have transactionally linked SHA-256 digests and workspace-chain checkpoints. Existing events are baselined at migration; backup verification checks the chain. Administrators can inspect local integrity and operators can verify a separately retained historical checkpoint using `audit_chain.py`. This detects inconsistencies but does not prevent a privileged writer from rewriting unanchored history. See [audit integrity and governance](docs/audit-integrity.md).

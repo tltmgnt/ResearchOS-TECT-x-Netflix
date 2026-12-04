@@ -1,0 +1,13 @@
+{
+  "apiVersion": "kustomize.config.k8s.io/v1beta1",
+  "kind": "Kustomization",
+  "namespace": "researchos-sandbox",
+  "resources": [
+    "namespace.json",
+    "service-account.json",
+    "pvc.json",
+    "service.json",
+    "network-policy.json",
+    "deployment.json"
+  ]
+}
