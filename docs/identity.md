@@ -30,3 +30,7 @@ A connector role is distinct from the four human-oriented roles above. Its name 
 ## v1.4 workspace scoping
 
 Every configured token is bound to one workspace. Names may repeat across workspaces, but tokens and database files must be distinct. Administrators manage only their own workspace through the API. GET /api/me includes workspace. Existing within-workspace role and read permissions are unchanged. See [workspace guide](workspaces.md).
+
+## v2.1 federated API access
+
+Optional introspection adds mapped non-admin human principals with exact subject/workspace binding and explicit route allowlists. No role escalation from provider claims. See federation.md. The existing local credentials are unchanged; no browser login or SSO is provided.

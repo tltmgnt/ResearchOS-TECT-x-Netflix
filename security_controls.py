@@ -59,7 +59,7 @@ def strict_json(raw):
 
 def framing(headers,method,max_body):
     """Return (error status, error message, length); reject ambiguous framing."""
-    for name in ("Authorization","Content-Length","Content-Type","Host"):
+    for name in ("Authorization","Content-Length","Content-Type","Host","X-ResearchOS-Auth"):
         if len(headers.get_all(name,[]))>1:
             return 400,"Duplicate request header",0
     if headers.get_all("Transfer-Encoding",[]) or headers.get_all("Content-Encoding",[]):

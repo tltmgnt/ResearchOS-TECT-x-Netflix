@@ -92,3 +92,7 @@ security_controls.py validates JSON and request framing and maintains a bounded 
 ## v2.0 candidate integration
 
 The existing runtime, workspace schemas and security boundaries are retained. validate_release.py now uses real loopback HTTP calls including a namespace-scoped connector into a second database on the same server, a provider guard, grounded claims, registered binary analysis, KPI portfolio and lifecycle policy. The verified snapshot is restored into a fresh path and inspected for persisted portfolio, index and policy. CI stores synthetic JSON reports for traceability; see release.md.
+
+## v2.1 optional federation
+
+federation.py validates explicitly selected OAuth access tokens by configured HTTPS introspection, then resolves exact subject mappings to existing workspace and principal objects. Route allowlists intersect with role permissions; provider roles are ignored. Local credentials are never sent when recognized. Per-principal budgets include mapped subjects; separate bounded provider attempts and concurrency protect the optional transport. Browser authorization-code flow and enterprise SSO are not implemented.

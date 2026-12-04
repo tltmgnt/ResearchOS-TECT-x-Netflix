@@ -22,6 +22,7 @@ import experimentation
 import strategy
 import search_index
 import model_gateway
+import federation
 from security_controls import VERSION as SECURITY_VERSION, strict_json, framing, PrincipalBudget
 import lifecycle
 from evaluation import evaluate
@@ -334,20 +335,25 @@ def overview(db):
             "decision_status":statuses, "recent_records":recent,
             "limitations":"Counts reflect local workspace records, not business outcomes. Reviewer identities are self-reported. Recent records may contain confidential content."}
 
-def handler(path, token, named_json="", workspace_json=""):
+def handler(path, token, named_json="", workspace_json="", federation_json=""):
     spaces=registry(path,token,named_json,workspace_json)
+    federated=federation.configure(federation_json,spaces)
     # Provision and bind all databases before accepting requests.
     for space in spaces:
         init(space.path)
         with closing(connect(space.path)) as db, db:
             bind(db,space)
     metrics={space.name:Metrics() for space in spaces}
-    budgets=PrincipalBudget((space.name,p.name) for space in spaces for _,p in space.entries)
+    budget_keys=[(space.name,p.name) for space in spaces for _,p in space.entries]
+    if federated:
+        budget_keys.extend((m.workspace.name,m.principal.name) for m in federated.mappings.values())
+    budgets=PrincipalBudget(budget_keys)
     class Handler(BaseHTTPRequestHandler):
         def handle_one_request(self):
             self.request_started=monotonic()
             self.workspace=None
             self.principal=None
+            self.federated_mapping=None
             super().handle_one_request()
         def send(self,status,body,content_type="application/json; charset=utf-8"):
             raw=json.dumps(body,allow_nan=False).encode() if not isinstance(body,bytes) else body
@@ -373,7 +379,27 @@ def handler(path, token, named_json="", workspace_json=""):
             self.end_headers()
             self.wfile.write(raw)
         def authorized(self):
-            match=authenticate_workspace(self.headers.get("Authorization",""),spaces)
+            header=self.headers.get("Authorization","")
+            match=authenticate_workspace(header,spaces)
+            mode=self.headers.get("X-ResearchOS-Auth","local")
+            if mode=="federated":
+                # Never send a recognized local credential to the identity provider.
+                if match is not None or federated is None:
+                    self.send(401,{"error":"Federated authentication unavailable or invalid"})
+                    return False
+                try:
+                    self.federated_mapping=federated.authenticate(header)
+                except federation.Busy:
+                    self.send(429,{"error":"Federation request budget exhausted"})
+                    return False
+                except federation.Unavailable:
+                    self.send(503,{"error":"Identity provider unavailable"})
+                    return False
+                if self.federated_mapping is not None:
+                    match=(self.federated_mapping.workspace,self.federated_mapping.principal)
+            elif mode!="local":
+                self.send(400,{"error":"Invalid authentication mode"})
+                return False
             if match is None:
                 self.send(401,{"error":"Valid bearer token required"})
                 return False
@@ -384,7 +410,7 @@ def handler(path, token, named_json="", workspace_json=""):
             if not known_route(self.command,self.path):
                 self.send(404,{"error":"Unknown endpoint"})
                 return False
-            if not allowed(self.principal,self.command,self.path):
+            if not allowed(self.principal,self.command,self.path) or (self.federated_mapping is not None and federation.route_key(self.command,self.path) not in self.federated_mapping.routes):
                 self.send(403,{"error":"Role does not permit this operation"})
                 return False
             return True
@@ -413,7 +439,7 @@ def handler(path, token, named_json="", workspace_json=""):
             if self.path=="/api/metrics":
                 return self.send(200,metrics[self.workspace.name].snapshot())
             if self.path=="/api/capabilities":
-                return self.send(200,{"api_version":"2.0","release_status":"reference_candidate","security_controls_version":SECURITY_VERSION,"search_index_version":search_index.VERSION,"portfolio_version":strategy.VERSION,"experiment_analysis_version":experimentation.METHOD_VERSION,"retrieval_modes":["lexical","concept","hybrid"],"hybrid_ranking_version":ranking.VERSION,"workspace":self.workspace.name,"exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False,"push_client_supported":True,"connector_namespace":self.principal.name if self.principal.role=="connector" else None},"role":self.principal.role})
+                return self.send(200,{"api_version":"2.1","federation_version":federation.VERSION,"federation_enabled":federated is not None,"release_status":"reference_candidate","security_controls_version":SECURITY_VERSION,"search_index_version":search_index.VERSION,"portfolio_version":strategy.VERSION,"experiment_analysis_version":experimentation.METHOD_VERSION,"retrieval_modes":["lexical","concept","hybrid"],"hybrid_ranking_version":ranking.VERSION,"workspace":self.workspace.name,"exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False,"push_client_supported":True,"connector_namespace":self.principal.name if self.principal.role=="connector" else None},"role":self.principal.role})
             if self.path=="/api/search-index":
                 with closing(connect(self.workspace.path)) as db:
                     db.execute("BEGIN")
@@ -485,7 +511,7 @@ def main():
     host=os.environ.get("RESEARCHOS_HOST","127.0.0.1")
     port=int(os.environ.get("RESEARCHOS_PORT","8080"))
     try:
-        request_handler=handler(path,token,os.environ.get("RESEARCHOS_PRINCIPALS",""),os.environ.get("RESEARCHOS_WORKSPACES",""))
+        request_handler=handler(path,token,os.environ.get("RESEARCHOS_PRINCIPALS",""),os.environ.get("RESEARCHOS_WORKSPACES",""),os.environ.get("RESEARCHOS_FEDERATION",""))
     except (ValueError,OSError,sqlite3.Error,RuntimeError):
         raise SystemExit("Invalid workspace or principal configuration; see docs/workspaces.md") from None
     try:

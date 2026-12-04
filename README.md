@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v2.1 — optional federated access-token validation
+
+An opt-in OAuth introspection adapter validates access tokens against one configured HTTPS identity provider and maps an exact subject to a local workspace, non-admin role and explicit route allowlist. Provider role/group claims do not grant privileges. Static local access remains available. This is an API-side federation integration point, not browser OIDC login, SSO or live provider certification. See [federation guide](docs/federation.md).
+
 ## v2.0 — integrated reference platform candidate
 
 The integrated synthetic validation now exercises all major feature families: scoped identity, indexed retrieval, evidence grounding, human review, experimentation, executive portfolio, pilot acceptance, namespace-scoped connector exchange, lifecycle controls, metrics and recovery. CI preserves synthetic validation and benchmark reports. Review the exact commit's CI result before declaring the candidate verified. See [candidate release governance](docs/release.md), [executive brief](docs/executive-brief.md) and [engagement package](docs/engagement.md). This is not an enterprise-certified or deployed platform.

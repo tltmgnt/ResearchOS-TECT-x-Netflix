@@ -47,3 +47,7 @@ Strict JSON parsing is shared by HTTP writes, connector input and provider respo
 ## v2.0 candidate scope
 
 Expanded integration validation explicitly forbids calls to the optional model provider and exercises only synthetic local data. CI artifacts contain synthetic check results and timings; never use real data for this workflow. Successful local checks do not establish actual enterprise security, privacy compliance, third-party authorization or independent risk acceptance. No production deployment is configured.
+
+## v2.1 federation boundary
+
+Federation is disabled by default. Explicit federated mode sends an access token to a deployment-configured HTTPS introspection endpoint (no redirects/proxies). No positive authentication cache; every federated API request introspects. The endpoint must be trusted, correctly implement access-token introspection and return the required claims. The server does not verify JWT signatures itself, perform OIDC login or enforce MFA. A mapped subject has one workspace, non-admin role and explicit route allowlist; provider group/role claims cannot increase it. Recognized local tokens are never forwarded; operators must not select federated mode for other secrets. Provider failure is fail-closed. Configuration changes require restart. Static local credentials remain a separate access path. No production identity or independent security certification is claimed.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1 — opt-in federated API identity
+- Fixed HTTPS access-token introspection, fail-closed claim validation and bounded attempts.
+- Exact subject-to-workspace mapping, role intersection and explicit route allowlists.
+- Optional dashboard token mode and mocked provider/HTTP regression tests.
+
 ## 2.0 — integrated reference candidate
 - Full synthetic HTTP workflow including grounded claim review, indexed retrieval, statistical experimentation, KPI portfolio, same-server workspace isolation, scoped connector exchange and lifecycle recovery.
 - Offline provider guard, machine-readable validation and benchmark artifacts in CI.

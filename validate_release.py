@@ -83,7 +83,7 @@ def validate_offline():
             require(api("/ready",role=None)["status"]=="ready","Readiness failed")
             api("/api/state",role=None,expected=401)
             api("/api/demo",{},role="viewer",expected=403)
-            require(api("/api/capabilities",role="viewer")["api_version"]=="2.0","Unexpected API version")
+            require(api("/api/capabilities",role="viewer")["api_version"]=="2.1","Unexpected API version")
             passed("readiness, version discovery and role enforcement")
 
             require(api("/api/demo",{})["loaded"],"Demo not loaded")
@@ -195,7 +195,7 @@ def validate_offline():
             require(recovered("/api/portfolio",role="viewer")["initiatives"][0]["id"]==initiative["id"],"Restored portfolio missing")
             require(recovered("/api/evidence/1")["lifecycle"]=="archived","Restored policy missing")
         passed("live snapshot, verified restore and recovered API")
-    return {"version":"2.0","release_status":"reference_candidate","scenario":"isolated fictional reference validation",
+    return {"version":"2.1","release_status":"reference_candidate","scenario":"isolated fictional reference validation",
             "checks":checks,"limitations":"No live model calls, browser automation, external third-party connectors, real security attestations, or production validation."}
 
 if __name__=="__main__":

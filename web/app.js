@@ -5,7 +5,7 @@ let credentialEpoch=0;
 async function api(path, data) {
   const epoch=credentialEpoch;
   const token=byId("token").value;
-  const options = {headers: {Authorization: "Bearer " + token}};
+  const options = {headers: {Authorization: "Bearer " + token,"X-ResearchOS-Auth":byId("auth-mode").value}};
   if (data !== undefined) {
     options.method = "POST";
     options.headers["Content-Type"] = "application/json";
@@ -269,4 +269,9 @@ byId("index-rebuild").addEventListener("submit",event=>{
     byId("index-report").textContent=JSON.stringify(report,null,2);
     await refresh();
   });
+});
+
+byId("auth-mode").addEventListener("change",()=>{
+  byId("token").value="";
+  byId("token").dispatchEvent(new Event("input"));
 });
