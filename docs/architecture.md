@@ -96,3 +96,7 @@ The existing runtime, workspace schemas and security boundaries are retained. va
 ## v2.1 optional federation
 
 federation.py validates explicitly selected OAuth access tokens by configured HTTPS introspection, then resolves exact subject mappings to existing workspace and principal objects. Route allowlists intersect with role permissions; provider roles are ignored. Local credentials are never sent when recognized. Per-principal budgets include mapped subjects; separate bounded provider attempts and concurrency protect the optional transport. Browser authorization-code flow and enterprise SSO are not implemented.
+
+## v2.2 protected backup boundary
+
+protected_backup.py is a separate optional POSIX host tool, not part of the HTTP runtime. It uses the existing verified SQLite snapshot operation, then encrypts the entire snapshot with AES-256-GCM. Restore authenticates the envelope before writing and verifies SQLite before publication. The live database, postings and original evidence are still plaintext at application level. Use encrypted volumes and protected staging for any authorized data. See protected-backup.md.

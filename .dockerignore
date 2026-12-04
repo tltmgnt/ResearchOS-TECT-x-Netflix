@@ -9,3 +9,8 @@ backups
 *.sqlite3
 *.sqlite-*
 *.sqlite3-*
+
+*.rosenc
+*.key
+keys/
+validation-results/

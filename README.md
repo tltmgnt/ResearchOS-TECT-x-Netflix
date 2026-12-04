@@ -6,7 +6,7 @@ Independent, proposed strategic integration framework for AI-native research int
 
 ## Run locally
 
-Requires Python 3.11+; no third-party dependencies.
+Requires Python 3.11+; the runtime has no third-party dependencies. The optional host-only encrypted backup CLI and full regression suite require `python -m pip install -r requirements-backup.txt`.
 
 ```sh
 git clone https://github.com/tltmgnt/ResearchOS-TECT-x-Netflix.git
@@ -27,6 +27,10 @@ Docker (local development only):
 docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
+
+## v2.2 — authenticated encrypted backups
+
+Optional POSIX host CLI creates verified SQLite snapshots protected with AES-256-GCM, random keys and nonces, authenticated envelope metadata, owner-only files, no-overwrite restore and explicit re-encryption under a new key. Live SQLite files and search indexes are not encrypted by this application. Use separately protected keys and encrypted private staging. See [protected backup guide](docs/protected-backup.md). The app container remains dependency-free; run the CLI on an authorized host with the optional dependency.
 
 ## v2.1 — optional federated access-token validation
 

@@ -12,7 +12,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m compileall -q app.py knowledge.py orchestration.py identity.py adapters.py evaluation.py observability.py operations.py runtime.py exchange.py pilot.py validate_release.py connector_client.py grounding.py lifecycle.py workspaces.py ranking.py experimentation.py strategy.py search_index.py benchmark_search.py security_controls.py model_gateway.py federation.py tests
+      - run: python -m pip install -r requirements-backup.txt
+      - run: python -m compileall -q app.py knowledge.py orchestration.py identity.py adapters.py evaluation.py observability.py operations.py runtime.py exchange.py pilot.py validate_release.py connector_client.py grounding.py lifecycle.py workspaces.py ranking.py experimentation.py strategy.py search_index.py benchmark_search.py security_controls.py model_gateway.py federation.py protected_backup.py tests
       - run: python -m unittest discover -s tests -v
       - name: Integrated fictional workflow validation
         shell: bash

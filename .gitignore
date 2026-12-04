@@ -9,3 +9,9 @@ backups/
 *.sqlite3
 *.sqlite-*
 *.sqlite3-*
+
+# Local protected backup artifacts and keys
+*.rosenc
+*.key
+keys/
+validation-results/

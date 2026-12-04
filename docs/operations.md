@@ -28,3 +28,7 @@ Restore always targets a new file. Verify before switching RESEARCHOS_DB to the 
 On repeated 503s check resource pressure, active requests and disk availability. Do not retry mutations blindly after an ambiguous response; verify records first. Stop writes if integrity is suspect, preserve original files, and recover from a verified snapshot. Record incident timing, affected data and remediation. Define recovery point/time targets and test against them; no RPO/RTO is guaranteed.
 
 CI runs unit tests, JS syntax check, container build and a local container readiness/persistence smoke test. This does not prove high availability, disaster recovery, load capacity, TLS, managed backups, secret rotation, or production security. External monitoring, backup encryption, retention, offsite copies and authorized deployment are separate gates.
+
+## v2.2 optional encrypted snapshot workflow
+
+Use the host-only protected_backup.py CLI with the optional requirements-backup.txt dependency and private encrypted staging. It supports authenticated backup/verification/restore and re-encryption using a separately generated key. Do not copy an active database out of a container using raw filesystem copy; use a verified snapshot under authorized protected storage or a host-accessible database. The existing container does not include this optional tool. See protected-backup.md. Existing operations.py output is plaintext.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2 — authenticated snapshot protection
+- Optional AES-256-GCM encrypted backups, authenticated verification and no-overwrite recovery.
+- Owner-only random key generation, key rotation by re-encryption and bounded envelopes.
+- Tamper, wrong-key, permission, restore and rotation regression tests.
+
 ## 2.1 — opt-in federated API identity
 - Fixed HTTPS access-token introspection, fail-closed claim validation and bounded attempts.
 - Exact subject-to-workspace mapping, role intersection and explicit route allowlists.
