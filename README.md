@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v1.0 — integrated reference platform
+
+Run `python validate_release.py` to exercise the complete fictional workflow in isolated temporary workspaces. It checks access controls, retrieval, briefs, orchestration, experiment/decision records, pilot acceptance, data exchange, metrics and verified recovery. It generates temporary credentials and never connects to a configured workspace. See [release checklist](docs/release.md), [executive brief](docs/executive-brief.md) and [changelog](CHANGELOG.md). A successful validation is a reference-platform milestone, not production certification.
+
 ## v0.9 — strategic sandbox pilot and acceptance
 
 Register retrieval acceptance thresholds before evaluation, then use a separate named reviewer to record a gated sandbox assessment and descriptive time comparison. Missing metrics or failed checklist attestations block a continuation recommendation. See [pilot proposal and acceptance protocol](docs/pilot.md). This is not a production or Netflix approval workflow.
@@ -104,4 +108,4 @@ All API endpoints require Authorization: Bearer TOKEN except GET /health and GET
 
 ## Pilot scope
 
-See [pilot plan](docs/pilot.md) and [security model](SECURITY.md). This is a single-workspace reference MVP, not production software. Enterprise identity, fine-grained authorization, data deletion/retention, verified data connectors, statistical inference, independent evaluations, offsite backup management and operational approval are future gates.
+See [pilot plan](docs/pilot.md) and [security model](SECURITY.md). This is a single-workspace reference platform, not production software. Enterprise identity, fine-grained authorization, data deletion/retention, verified data connectors, statistical inference, independent evaluations, offsite backup management and operational approval are future gates.

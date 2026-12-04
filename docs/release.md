@@ -1,0 +1,33 @@
+# Reference platform v1.0 | Release checklist
+
+## Reproduce
+
+From the repository root with Python 3.11+:
+
+    python -m unittest discover -s tests -v
+    python validate_release.py
+    node --check web/app.js
+    docker build -t researchos-reference .
+
+The integrated script starts ephemeral loopback services with temporary databases and randomly generated role tokens. It checks readiness, authorization, fictional evidence retrieval, briefs, review, experiment, decision, graph, pilot evaluation/acceptance, exchange, metrics and verified restoration. It prints only a scenario/check summary; no credentials or workspace content. It does not contact external AI providers. The CI container smoke additionally checks persistence after restart.
+
+## Reference release gates
+
+- Python regression suite passes.
+- Integrated validation passes.
+- JavaScript syntax check passes (not a browser UI test).
+- Container builds and readiness/persistence smoke test passes.
+- Documentation states independent status, security limitations and recovery procedure.
+- Review the exact commit's GitHub Actions result before labeling the candidate as verified.
+
+No automated GitHub release publication or production deployment is configured. The version number identifies this reference code milestone.
+
+## Outstanding production gates
+
+Enterprise SSO/MFA, per-record and tenant authorization, validated remote connectors, encryption and data retention/deletion, independent red-team/model evaluations, production monitoring, rate limits, load and recovery targets, managed encrypted offsite backups, TLS, browser end-to-end tests, legal and privacy review, licensing decision and operational approval. Live AI requests are optional and not verified by offline CI. There is no official Netflix integration or authorization.
+
+## Rollback
+
+Back up the database with the operations CLI before any upgrade. Restore to a new verified path with the service stopped and select a previously validated commit; do not overwrite a running database. Schema additions from earlier phases are additive, but rollback compatibility has not been comprehensively tested. Follow docs/operations.md.
+
+The project is a reference implementation for synthetic and explicitly authorized local data, not enterprise-ready software.

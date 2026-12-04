@@ -48,3 +48,7 @@ exchange.py defines a versioned offline JSON envelope and canonical SHA-256 chec
 ## v0.9 acceptance framework
 
 pilot.py registers immutable plan records and validates assessment records against a later evaluation, checklist attestations and evidence IDs. Separate configured principals are required for plan and assessment. A transaction serializes the one-assessment-per-plan rule. Failed gates prohibit recommend_sandbox; revise/reject remain available. Counts and records appear in the executive dashboard. No external actions or deployment authorization occur.
+
+## v1.0 integrated validation
+
+validate_release.py exercises actual local HTTP services backed by temporary SQLite databases and random role credentials. It validates the complete fictional workflow, two-workspace exchange, administrator-only metrics and recovery into a fresh database. The CI workflow runs it alongside regression tests, JavaScript syntax checking and container smoke tests. The release is a local reference implementation; production approvals remain separate.

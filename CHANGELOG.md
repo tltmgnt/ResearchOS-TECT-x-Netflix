@@ -1,0 +1,33 @@
+# Changelog
+
+## 1.0 — integrated reference platform
+- Version discovery, integrated isolated validation, executive brief and release checklist.
+- CI includes a complete fictional HTTP workflow and verified recovery scenario.
+
+## 0.9
+- Pre-registered sandbox criteria, separate reviewer, gated assessment and illustrative task-duration comparison.
+- Corrected the exchange regression test to use separate request-style transactions.
+
+## 0.8
+- Versioned offline evidence exchange, checksums, schema and role controls.
+
+## 0.7
+- Readiness, bounded workers, graceful shutdown, local deployment and verified SQLite recovery.
+
+## 0.6
+- Labeled retrieval evaluation and aggregate service metrics.
+
+## 0.5
+- Named bearer principals, role permissions, audit actor attribution and atomic import.
+
+## 0.4
+- Deterministic research orchestration and human review.
+
+## 0.3
+- Controlled-vocabulary retrieval and institutional knowledge graph.
+
+## 0.2
+- Executive overview, source inspection and retrieval regression fixes.
+
+## 0.1
+- Initial local research workspace, evidence, briefs, experiments, decisions and audit.

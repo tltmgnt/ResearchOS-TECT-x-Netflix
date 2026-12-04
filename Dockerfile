@@ -1,5 +1,6 @@
 FROM python:3.12-slim
 WORKDIR /app
+LABEL org.opencontainers.image.version="1.0" org.opencontainers.image.title="ResearchOS-TECT independent reference platform"
 COPY app.py knowledge.py orchestration.py identity.py adapters.py evaluation.py observability.py operations.py runtime.py exchange.py pilot.py ./
 COPY web ./web
 RUN mkdir /data && chown 65532:65532 /data
