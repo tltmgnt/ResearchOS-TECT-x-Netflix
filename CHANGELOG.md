@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2 — evidence grounding and claim review
+- Structured local and optional external drafts with strict quote/ID validation.
+- Separate named reviewer, per-claim verdicts and descriptive supported fraction.
+- Regression tests for fabricated quotes, invalid citations, abstention and privacy.
+
 ## 1.1 — scoped integration transport
 - Dedicated namespace-bound connector role with no workspace read access.
 - Explicit operator-run API push client, compatibility discovery and destination safeguards.

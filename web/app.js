@@ -67,7 +67,7 @@ async function refresh() {
   byId("identity").textContent="Principal: "+me.name+" · "+me.role;
   const metrics = byId("metrics");
   metrics.replaceChildren();
-  for (const key of ["evidence","briefs","experiments","decisions","workflows","reviews","evaluations","pilot_plans","pilot_assessments","audit_events"]) {
+  for (const key of ["evidence","briefs","experiments","decisions","workflows","reviews","evaluations","pilot_plans","pilot_assessments","grounded_drafts","claim_reviews","audit_events"]) {
     const tile=document.createElement("div");
     const count=document.createElement("strong");
     count.textContent=overview.counts[key];
@@ -79,6 +79,7 @@ async function refresh() {
   byId("decisions-summary").textContent=Object.entries(overview.decision_status).map(([key,value])=>key+": "+value).join(" · ");
   show("workflows", runs.workflows, r=>"#"+r.id+" · "+(r.review?.outcome || r.packet.status)+" · "+r.packet.question);
   show("inventory", data.evidence, r => "#" + r.id + " · " + r.title);
+  show("grounded-records",data.records.filter(r=>r.kind==="grounded_draft"||r.kind==="claim_review"),r=>"#"+r.id+" · "+r.kind+" · "+r.payload.status);
   show("pilot-records",data.records.filter(r=>r.kind==="pilot_plan"||r.kind==="pilot_assessment"),r=>"#"+r.id+" · "+r.kind+" · "+r.payload.title);
   show("evaluation-summary",data.records.filter(r=>r.kind==="evaluation").map(r=>({id:r.id,created:r.created,lexical:r.payload.modes.lexical.summary,concept:r.payload.modes.concept.summary})),r=>"#"+r.id+" · "+r.created);
   show("records", data.records, r => "#" + r.id + " · " + r.kind + " · " + (r.payload.title || r.payload.name || r.payload.question));
@@ -192,3 +193,17 @@ for (const [id,path] of [["pilot-plan","pilot-plans"],["pilot-assessment","pilot
     run(()=>submit(path,JSON.parse(raw)));
   });
 }
+
+byId("grounded-draft").addEventListener("submit",event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const data=Object.fromEntries(new FormData(form));
+  data.external=form.elements.external.checked;
+  data.consent=form.elements.consent.checked;
+  run(()=>submit("grounded-drafts",data));
+});
+byId("claim-review").addEventListener("submit",event=>{
+  event.preventDefault();
+  const raw=new FormData(event.currentTarget).get("payload");
+  run(()=>submit("claim-reviews",JSON.parse(raw)));
+});

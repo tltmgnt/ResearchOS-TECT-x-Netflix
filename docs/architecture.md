@@ -56,3 +56,7 @@ validate_release.py exercises actual local HTTP services backed by temporary SQL
 ## v1.1 integration transport
 
 The connector role has a separate deny-by-default GET policy and only two ingestion POST routes. Its configured principal name is the permitted source namespace. The standalone connector_client.py makes an operator-authorized push to a selected ResearchOS origin after capability negotiation. It is not a server-side remote fetcher or an automated sync service. See [connector guide](connectors.md).
+
+## v1.2 grounded drafting
+
+grounding.py implements bounded local extraction and an optional structured model call. Exact quote and reference validation precede persistence; abstention is allowed. A separate reviewer assesses every claim once under a serialized transaction. New records and counters use the existing schema and audit infrastructure. The legacy free-text brief mode is unchanged and does not gain claim validation.

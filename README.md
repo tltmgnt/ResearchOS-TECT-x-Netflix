@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v1.2 — structured evidence grounding and claim review
+
+Generate local extractive drafts or optional administrator-authorized structured model drafts. Each claim must cite a supplied evidence ID and exact source quote. Unsupported IDs or invented quotes reject the draft. A separate named reviewer judges every claim as supported, unsupported or uncertain. See [grounding and review](docs/grounding.md). Exact quote checks are not semantic verification or a hallucination detector. External model calls remain unverified in live environments.
+
 ## v1.1 — scoped integration principals and push client
 
 A dedicated connector principal can submit authorized evidence batches or exchange envelopes only to its configured source namespace. It cannot read workspace data, search, export, request AI, or review decisions. The operator-run `connector_client.py` negotiates API compatibility before transfer and uses verified HTTPS or literal loopback HTTP; redirects and environment proxies are disabled. See [connector integration guide](docs/connectors.md). No third-party service is connected automatically.
@@ -107,6 +111,8 @@ All API endpoints require Authorization: Bearer TOKEN except GET /health and GET
 | POST | /api/evidence | Ingest evidence |
 | POST | /api/search | Retrieve evidence |
 | POST | /api/briefs | Persist a research brief |
+| POST | /api/grounded-drafts | Generate structured evidence-linked draft |
+| POST | /api/claim-reviews | Record complete human claim assessment |
 | POST | /api/experiments | Persist experiment observations |
 | POST | /api/decisions | Persist human decision |
 

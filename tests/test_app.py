@@ -294,6 +294,48 @@ class HTTPTest(unittest.TestCase):
         _,later=self.call("/api/evaluations",{"cases":[{"question":"discovery","relevant_ids":[1,2]}]})
         self.assertEqual(self.call("/api/pilot-assessments",{**a,"evaluation_id":later["id"]})[0],400)
 
+    def test_grounded_claim_review(self):
+        self.call("/api/demo",{})
+        payload={"question":"findability","retrieval_mode":"concept"}
+        self.assertEqual(self.call("/api/grounded-drafts",payload,token=self.viewer)[0],403)
+        status,draft=self.call("/api/grounded-drafts",payload,token=self.researcher)
+        self.assertEqual(status,200)
+        self.assertEqual(draft["status"],"awaiting_review")
+        self.assertEqual(len(draft["claims"]),2)
+        self.assertTrue(all(c["quote_verified"] and c["semantic_support"]=="unreviewed" for c in draft["claims"]))
+        judgments=[{"claim_id":1,"verdict":"supported"},{"claim_id":2,"verdict":"uncertain"}]
+        review={"draft_id":draft["id"],"judgments":judgments,"rationale":"Synthetic review"}
+        self.assertEqual(self.call("/api/claim-reviews",review,token=self.researcher)[0],403)
+        self.assertEqual(self.call("/api/claim-reviews",{**review,"judgments":judgments[:1]},token=self.reviewer)[0],400)
+        status,result=self.call("/api/claim-reviews",review,token=self.reviewer)
+        self.assertEqual(status,200)
+        self.assertEqual(result["status"],"needs_revision")
+        self.assertEqual(result["supported_fraction"],0.5)
+        self.assertEqual(self.call("/api/claim-reviews",review,token=self.reviewer)[0],400)
+        counts=self.call("/api/overview")[1]["counts"]
+        self.assertEqual((counts["grounded_drafts"],counts["claim_reviews"]),(1,1))
+
+    def test_grounded_external_validation(self):
+        self.call("/api/demo",{})
+        payload={"question":"discovery","external":True,"consent":True}
+        self.assertEqual(self.call("/api/grounded-drafts",payload,token=self.researcher)[0],403)
+        self.assertEqual(self.call("/api/grounded-drafts",{**payload,"consent":False})[0],400)
+        with patch("app.grounding.model_claims",side_effect=AssertionError("No eligible source")):
+            status,result=self.call("/api/grounded-drafts",payload)
+            self.assertEqual(status,200)
+            self.assertEqual(result["status"],"abstained")
+        _,item=self.call("/api/evidence",{"title":"Discovery approved","source":"synthetic://approved","body":"Discovery note.","shareable":True})
+        with patch("app.grounding.model_claims",return_value={"claims":[{"claim":"Invalid","evidence_id":item["id"],"quote":"fabricated quote"}]}):
+            self.assertEqual(self.call("/api/grounded-drafts",payload)[0],400)
+        with patch("app.grounding.model_claims",return_value={"claims":[{"claim":"Review me","evidence_id":item["id"],"quote":"Discovery note."}]}) as provider:
+            status,draft=self.call("/api/grounded-drafts",payload)
+            self.assertEqual(status,200)
+            self.assertEqual([s["id"] for s in provider.call_args.args[1]],[item["id"]])
+            self.assertEqual(draft["claims"][0]["semantic_support"],"unreviewed")
+        review={"draft_id":draft["id"],"judgments":[{"claim_id":1,"verdict":"supported"}],"rationale":"Test"}
+        self.assertEqual(self.call("/api/claim-reviews",review)[0],400)
+        self.assertEqual(self.call("/api/overview")[1]["counts"]["grounded_drafts"],2)
+
     def test_external_eligible_only(self):
         self.call("/api/demo",{})
         _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})

@@ -16,8 +16,8 @@ READ_ROUTES = {"/api/state","/api/overview","/api/graph","/api/workflows","/api/
 WRITE_ROUTES = {
     "viewer": {"/api/search"},
     "connector": {"/api/import","/api/exchange/import"},
-    "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows","/api/evaluations","/api/exchange/export","/api/exchange/import","/api/pilot-plans"},
-    "reviewer": {"/api/search","/api/decisions","/api/workflow-reviews","/api/pilot-assessments"},
+    "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows","/api/evaluations","/api/exchange/export","/api/exchange/import","/api/pilot-plans","/api/grounded-drafts"},
+    "reviewer": {"/api/search","/api/decisions","/api/workflow-reviews","/api/pilot-assessments","/api/claim-reviews"},
 }
 ADMIN_ROUTES = set.union(*WRITE_ROUTES.values()) | {"/api/demo"}
 
@@ -77,7 +77,7 @@ def constrain(principal,path,data):
     if principal.role!="admin":
         if path=="/api/evidence" and data.get("shareable",False) is not False:
             raise PermissionError("Only administrators may mark evidence shareable")
-        if path=="/api/briefs" and data.get("external",False) is not False:
+        if path in ("/api/briefs","/api/grounded-drafts") and data.get("external",False) is not False:
             raise PermissionError("Only administrators may request external model synthesis")
     if path in ("/api/decisions","/api/workflow-reviews"):
         # Retain legacy display label for compatibility; identity is recorded separately.
