@@ -19,6 +19,7 @@ from exchange import export_bundle, import_bundle, FORMAT, VERSION
 from pilot import plan as pilot_plan, assess as pilot_assess
 import grounding
 import ranking
+import experimentation
 import lifecycle
 from evaluation import evaluate
 from observability import Metrics
@@ -205,6 +206,11 @@ def workflows(db):
         "review":dict(id=row["review_id"],**json.loads(row["review_payload"])) if row["review_id"] is not None else None} for row in rows]}
 
 def dispatch(db, route, data):
+    if route=="/api/ab-plans":
+        return save(db,"ab_plan",experimentation.plan(data,db,linked_ids))
+    if route=="/api/ab-analyses":
+        db.execute("BEGIN IMMEDIATE")
+        return save(db,"ab_analysis",experimentation.analyze(db,data,linked_ids))
     if route=="/api/lifecycle":
         db.execute("BEGIN IMMEDIATE")
         return save(db,"lifecycle_event",lifecycle.update(db,data))
@@ -299,11 +305,13 @@ def state(db):
 def overview(db):
     counts = {"evidence": db.execute("SELECT COUNT(*) FROM evidence").fetchone()[0],
               "shareable_evidence": db.execute("SELECT COUNT(*) FROM evidence WHERE shareable=1 AND lifecycle='active' AND classification!='restricted' AND preservation_hold=0").fetchone()[0],
-              "briefs": 0, "experiments": 0, "decisions": 0, "workflows": 0, "reviews": 0, "evaluations": 0, "pilot_plans": 0, "pilot_assessments": 0, "grounded_drafts": 0, "claim_reviews": 0, "lifecycle_events": 0, "audit_events": db.execute("SELECT COUNT(*) FROM audit").fetchone()[0]}
+              "briefs": 0, "experiments": 0, "decisions": 0, "workflows": 0, "reviews": 0, "evaluations": 0, "pilot_plans": 0, "pilot_assessments": 0, "grounded_drafts": 0, "claim_reviews": 0, "lifecycle_events": 0, "ab_plans": 0, "ab_analyses": 0, "audit_events": db.execute("SELECT COUNT(*) FROM audit").fetchone()[0]}
     statuses = dict.fromkeys(("proposed","approved","rejected"),0)
     for row in db.execute("SELECT kind,payload FROM records"):
         kind = row["kind"]
-        if kind in ("brief","experiment","decision","workflow","review","evaluation","pilot_plan","pilot_assessment","grounded_draft","claim_review","lifecycle_event"):
+        if kind=="ab_analysis":
+            counts["ab_analyses"] += 1
+        if kind in ("brief","experiment","decision","workflow","review","evaluation","pilot_plan","pilot_assessment","grounded_draft","claim_review","lifecycle_event","ab_plan"):
             counts[kind+"s"] += 1
         if kind == "decision":
             status = json.loads(row["payload"]).get("status")
@@ -376,7 +384,7 @@ def handler(path, token, named_json="", workspace_json=""):
             if self.path=="/api/metrics":
                 return self.send(200,metrics[self.workspace.name].snapshot())
             if self.path=="/api/capabilities":
-                return self.send(200,{"api_version":"1.5","retrieval_modes":["lexical","concept","hybrid"],"hybrid_ranking_version":ranking.VERSION,"workspace":self.workspace.name,"exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False,"push_client_supported":True,"connector_namespace":self.principal.name if self.principal.role=="connector" else None},"role":self.principal.role})
+                return self.send(200,{"api_version":"1.6","experiment_analysis_version":experimentation.METHOD_VERSION,"retrieval_modes":["lexical","concept","hybrid"],"hybrid_ranking_version":ranking.VERSION,"workspace":self.workspace.name,"exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False,"push_client_supported":True,"connector_namespace":self.principal.name if self.principal.role=="connector" else None},"role":self.principal.role})
             if self.path=="/api/lifecycle":
                 with closing(connect(self.workspace.path)) as db:
                     db.execute("BEGIN")

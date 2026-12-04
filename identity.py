@@ -16,7 +16,7 @@ READ_ROUTES = {"/api/state","/api/overview","/api/graph","/api/workflows","/api/
 WRITE_ROUTES = {
     "viewer": {"/api/search"},
     "connector": {"/api/import","/api/exchange/import"},
-    "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows","/api/evaluations","/api/exchange/export","/api/exchange/import","/api/pilot-plans","/api/grounded-drafts"},
+    "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows","/api/evaluations","/api/exchange/export","/api/exchange/import","/api/pilot-plans","/api/grounded-drafts","/api/ab-plans","/api/ab-analyses"},
     "reviewer": {"/api/search","/api/decisions","/api/workflow-reviews","/api/pilot-assessments","/api/claim-reviews"},
 }
 ADMIN_ROUTES = set.union(*WRITE_ROUTES.values()) | {"/api/demo","/api/lifecycle"}

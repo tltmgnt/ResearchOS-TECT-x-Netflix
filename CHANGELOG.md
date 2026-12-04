@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6 — binary experimentation intelligence
+- Fixed-horizon hypothesis registration and one final aggregate analysis per plan.
+- Conditional Newcombe difference intervals and pooled two-proportion tests, with practical effect criteria.
+- Evidence-linked experiment records, graph links, dashboard and statistical regression tests.
+
 ## 1.5 — hybrid retrieval
 - Unicode-normalized BM25 plus controlled-vocabulary relevance boost with score explanations.
 - Hybrid search, briefs, workflows, grounded drafts, evaluations and pilot mode support.

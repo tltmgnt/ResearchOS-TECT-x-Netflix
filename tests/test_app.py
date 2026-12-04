@@ -397,6 +397,44 @@ class HTTPTest(unittest.TestCase):
         with patch("app.grounding.model_claims",side_effect=AssertionError("No eligible source")):
             self.assertEqual(self.call("/api/grounded-drafts",payload)[1]["status"],"abstained")
 
+    def test_registered_binary_experiment(self):
+        self.call("/api/demo",{})
+        plan={"title":"Fictional test","hypothesis":"Higher completion","metric":"Completion","unit":"Participant",
+              "direction":"higher","control_n":1000,"treatment_n":1000,"alpha":0.05,"minimum_effect":0.005,"evidence_ids":[1]}
+        self.assertEqual(self.call("/api/ab-plans",plan,token=self.viewer)[0],403)
+        self.assertEqual(self.call("/api/ab-plans",{**plan,"alpha":True})[0],400)
+        status,p=self.call("/api/ab-plans",plan,token=self.researcher)
+        self.assertEqual(status,200)
+        final={"plan_id":p["id"],"control_n":1000,"treatment_n":1000,"control_successes":300,"treatment_successes":350,
+               "attestations":{"randomized":True,"independent_units":True,"fixed_horizon_no_peeking":True,"complete_outcomes":True},"evidence_ids":[2]}
+        self.assertEqual(self.call("/api/ab-analyses",final,token=self.viewer)[0],403)
+        self.assertEqual(self.call("/api/ab-analyses",{**final,"control_n":999})[0],400)
+        self.assertEqual(self.call("/api/ab-analyses",{**final,"control_successes":1001})[0],400)
+        self.assertEqual(self.call("/api/ab-analyses",{**final,"plan_id":999})[0],400)
+        status,a=self.call("/api/ab-analyses",final,token=self.researcher)
+        self.assertEqual(status,200)
+        self.assertAlmostEqual(a["statistics"]["absolute_difference"],0.05)
+        self.assertAlmostEqual(a["statistics"]["p_value"],0.017,delta=0.002)
+        self.assertEqual(a["statistical_signal"],"difference_detected")
+        self.assertTrue(a["practical_threshold_supported"])
+        self.assertEqual(a["status"],"awaiting_human_interpretation")
+        self.assertEqual(self.call("/api/ab-analyses",final)[0],400)
+        self.assertIn({"source":"record:"+str(a["id"]),"relation":"analyzes","target":"record:"+str(p["id"])},self.call("/api/graph")[1]["edges"])
+        counts=self.call("/api/overview")[1]["counts"]
+        self.assertEqual((counts["ab_plans"],counts["ab_analyses"]),(1,1))
+
+    def test_binary_analysis_unattested_design(self):
+        self.call("/api/demo",{})
+        _,p=self.call("/api/ab-plans",{"title":"Test","hypothesis":"Lower rate","metric":"Errors","unit":"Participant",
+            "direction":"lower","control_n":10,"treatment_n":10,"alpha":0.05,"minimum_effect":0.05,"evidence_ids":[1]})
+        status,a=self.call("/api/ab-analyses",{"plan_id":p["id"],"control_n":10,"treatment_n":10,"control_successes":1,"treatment_successes":0,
+            "attestations":{"randomized":False,"independent_units":True,"fixed_horizon_no_peeking":True,"complete_outcomes":True},"evidence_ids":[2]})
+        self.assertEqual(status,200)
+        self.assertIsNone(a["statistics"]["p_value"])
+        self.assertIsNone(a["statistics"]["difference_interval"])
+        self.assertIsNone(a["practical_threshold_supported"])
+        self.assertEqual(a["statistical_signal"],"inference_unavailable")
+
     def test_external_eligible_only(self):
         self.call("/api/demo",{})
         _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})

@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v1.6 — fixed-horizon binary experimentation
+
+Register a hypothesis, direction, metric, sample sizes, alpha and minimum practical effect before recording a single final analysis. The offline engine reports absolute and relative differences, a conditional Newcombe confidence interval and a pooled two-sided proportion z test when design attestations and expected counts permit. It separates statistical signals from practical effect thresholds; no rollout decision is made. See [experiment methodology](docs/experimentation.md). Existing descriptive experiment records are unchanged.
+
 ## v1.5 — hybrid research retrieval
 
 A third offline ranking mode combines Unicode-normalized BM25 lexical relevance with a transparent controlled-vocabulary boost. Search and workflow packets expose score components, matching terms and eligible corpus size. Evaluations compare all three modes; existing evaluation records remain readable. No embeddings, external retrieval provider or global workspace index are used. See [hybrid ranking](docs/ranking.md).
@@ -128,8 +132,10 @@ All API endpoints require Authorization: Bearer TOKEN except GET /health and GET
 | POST | /api/grounded-drafts | Generate structured evidence-linked draft |
 | POST | /api/claim-reviews | Record complete human claim assessment |
 | POST | /api/experiments | Persist experiment observations |
+| POST | /api/ab-plans | Register fixed-horizon binary hypothesis |
+| POST | /api/ab-analyses | Analyze final aggregate binary counts |
 | POST | /api/decisions | Persist human decision |
 
 ## Pilot scope
 
-See [pilot plan](docs/pilot.md) and [security model](SECURITY.md). This is a local reference platform with optional separate workspace databases, not production software. Enterprise identity, fine-grained authorization, data deletion/retention, verified data connectors, statistical inference, independent evaluations, offsite backup management and operational approval are future gates.
+See [pilot plan](docs/pilot.md) and [security model](SECURITY.md). This is a local reference platform with optional separate workspace databases, not production software. Enterprise identity, fine-grained authorization, data deletion/retention, verified data connectors, validated production statistical inference, independent evaluations, offsite backup management and operational approval are future gates.
