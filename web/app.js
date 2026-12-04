@@ -228,7 +228,7 @@ byId("lifecycle-refresh").onclick=()=>run(async()=>{
 byId("token").addEventListener("input",()=>{
   credentialEpoch++;
   currentGraph=null;
-  for (const id of ["identity","metrics","portfolio-view","decisions-summary","workflows","inventory","grounded-records","ab-records","pilot-records","evaluation-summary","records","audit","result","source-result","service-metrics","index-report","lifecycle-report","graph-summary","graph-links"]) {
+  for (const id of ["identity","metrics","portfolio-view","decisions-summary","workflows","inventory","grounded-records","ab-records","pilot-records","evaluation-summary","records","audit","audit-integrity-report","result","source-result","service-metrics","index-report","lifecycle-report","graph-summary","graph-links"]) {
     byId(id).replaceChildren();
   }
   byId("graph-focus").replaceChildren(new Option("Choose a node",""));
@@ -274,4 +274,9 @@ byId("index-rebuild").addEventListener("submit",event=>{
 byId("auth-mode").addEventListener("change",()=>{
   byId("token").value="";
   byId("token").dispatchEvent(new Event("input"));
+});
+
+byId("audit-integrity-refresh").onclick=()=>run(async()=>{
+  byId("audit-integrity-report").textContent="";
+  byId("audit-integrity-report").textContent=JSON.stringify(await api("audit-integrity"),null,2);
 });

@@ -83,7 +83,7 @@ def validate_offline():
             require(api("/ready",role=None)["status"]=="ready","Readiness failed")
             api("/api/state",role=None,expected=401)
             api("/api/demo",{},role="viewer",expected=403)
-            require(api("/api/capabilities",role="viewer")["api_version"]=="2.2","Unexpected API version")
+            require(api("/api/capabilities",role="viewer")["api_version"]=="2.3","Unexpected API version")
             passed("readiness, version discovery and role enforcement")
 
             require(api("/api/demo",{})["loaded"],"Demo not loaded")
@@ -186,16 +186,20 @@ def validate_offline():
             api("/api/metrics",role="viewer",expected=403)
             require(api("/api/metrics")["requests"]>0,"No service metrics")
             passed("executive counts and restricted operational metrics")
+            api("/api/audit-integrity",role="viewer",expected=403)
+            audit_checkpoint=api("/api/audit-integrity")["checkpoint"]
+            require(audit_checkpoint["event_count"]==counts["audit_events"],"Audit coverage failed")
             copy_verified(source,snapshot)
         copy_verified(snapshot,restored)
         require(verify(snapshot)==verify(restored),"Recovery counts differ")
         with service(restored,tokens) as recovered:
             require(recovered("/api/overview",role="viewer")["counts"]==counts,"Restored overview differs")
+            require(recovered("/api/audit-integrity")["checkpoint"]==audit_checkpoint,"Restored audit head differs")
             require(recovered("/api/search-index")["coverage_matches"],"Restored index coverage failed")
             require(recovered("/api/portfolio",role="viewer")["initiatives"][0]["id"]==initiative["id"],"Restored portfolio missing")
             require(recovered("/api/evidence/1")["lifecycle"]=="archived","Restored policy missing")
         passed("live snapshot, verified restore and recovered API")
-    return {"version":"2.2","release_status":"reference_candidate","scenario":"isolated fictional reference validation",
+    return {"version":"2.3","release_status":"reference_candidate","scenario":"isolated fictional reference validation",
             "checks":checks,"limitations":"No live model calls, browser automation, external third-party connectors, real security attestations, or production validation."}
 
 if __name__=="__main__":

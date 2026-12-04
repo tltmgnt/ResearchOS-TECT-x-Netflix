@@ -100,3 +100,7 @@ federation.py validates explicitly selected OAuth access tokens by configured HT
 ## v2.2 protected backup boundary
 
 protected_backup.py is a separate optional POSIX host tool, not part of the HTTP runtime. It uses the existing verified SQLite snapshot operation, then encrypts the entire snapshot with AES-256-GCM. Restore authenticates the envelope before writing and verifies SQLite before publication. The live database, postings and original evidence are still plaintext at application level. Use encrypted volumes and protected staging for any authorized data. See protected-backup.md.
+
+## v2.3 audit linkage
+
+audit_chain.py links the existing audit event fields with SHA-256 and previous digest, using a random chain identity and persisted head/count. Writes share the event transaction. Migration baselines old rows once; startup and backup verification inspect the full chain. Trusted external checkpoints can be compared to a current prefix without sending event bodies. No external service or signature is configured.

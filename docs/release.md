@@ -45,3 +45,7 @@ Gates: (1) verified exact-commit CI and reviewed documentation for reference can
 ## v2.2 protection checks
 
 Install requirements-backup.txt before running the full regression suite. Encrypted snapshot tests cover tamper detection, wrong key, file permissions, no-clobber restore, rotation and SQLite verification. The dependency is not a fully pinned production lockfile. Encrypted backup support does not satisfy live storage encryption, KMS/HSM, escrow, rotation schedules or enterprise data protection sign-off.
+
+## v2.3 audit acceptance
+
+Regression and integrated validation cover chain consistency, transactional rollback, retained prefix verification, role controls and restored audit head. Separately trusted checkpoint retention and independent audit review are operational requirements, not implemented external services.

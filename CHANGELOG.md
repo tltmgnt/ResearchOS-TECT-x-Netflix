@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3 — audit integrity and governance evidence
+- Transactional workspace audit hash linkage, versioned chain identity and legacy baseline migration.
+- Administrator verification, offline checkpoints, prefix verification and recovery checks.
+- Tamper, truncation, rollback, migration and role regression tests.
+
 ## 2.2 — authenticated snapshot protection
 - Optional AES-256-GCM encrypted backups, authenticated verification and no-overwrite recovery.
 - Owner-only random key generation, key rotation by re-encryption and bounded envelopes.

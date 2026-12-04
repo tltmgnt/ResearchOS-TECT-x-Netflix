@@ -61,7 +61,7 @@ def allowed(principal,method,path):
     if method=="GET":
         if principal.role=="connector":
             return path in ("/api/me","/api/capabilities")
-        if path in ("/api/metrics","/api/lifecycle","/api/search-index"):
+        if path in ("/api/metrics","/api/lifecycle","/api/search-index","/api/audit-integrity"):
             return principal.role=="admin"
         return path in READ_ROUTES or re.fullmatch(r"/api/evidence/[1-9][0-9]{0,17}",path) is not None
     if method=="POST":

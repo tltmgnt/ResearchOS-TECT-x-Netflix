@@ -8,8 +8,9 @@ import sqlite3
 import tempfile
 from contextlib import closing
 from pathlib import Path
+import audit_chain
 
-REQUIRED = {"evidence","records","audit","markers","imported_evidence","workflow_reviews","search_docs","search_postings"}
+REQUIRED = {"evidence","records","audit","markers","imported_evidence","workflow_reviews","search_docs","search_postings","audit_chain","audit_chain_meta"}
 
 def readonly(path):
     return sqlite3.connect(Path(path).resolve().as_uri()+"?mode=ro",uri=True,timeout=3)
@@ -25,6 +26,7 @@ def check_schema(db):
 
 def verify(path):
     with closing(readonly(path)) as db:
+        db.execute("BEGIN")
         check_schema(db)
         if db.execute("PRAGMA integrity_check").fetchall()!=[("ok",)]:
             raise ValueError("SQLite integrity check failed")
@@ -32,6 +34,7 @@ def verify(path):
             raise ValueError("SQLite foreign key check failed")
         if db.execute("SELECT COUNT(*) FROM search_docs").fetchone()[0]!=db.execute("SELECT COUNT(*) FROM evidence").fetchone()[0]:
             raise ValueError("Search index coverage mismatch")
+        audit_chain.inspect(db)
         return {table:db.execute("SELECT COUNT(*) FROM "+table).fetchone()[0]
                 for table in sorted(REQUIRED)}
 

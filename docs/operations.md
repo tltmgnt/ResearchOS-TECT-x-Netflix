@@ -32,3 +32,7 @@ CI runs unit tests, JS syntax check, container build and a local container readi
 ## v2.2 optional encrypted snapshot workflow
 
 Use the host-only protected_backup.py CLI with the optional requirements-backup.txt dependency and private encrypted staging. It supports authenticated backup/verification/restore and re-encryption using a separately generated key. Do not copy an active database out of a container using raw filesystem copy; use a verified snapshot under authorized protected storage or a host-accessible database. The existing container does not include this optional tool. See protected-backup.md. Existing operations.py output is plaintext.
+
+## v2.3 audit integrity
+
+Verify and retain checkpoints independently from workspace storage using audit_chain.py. If verification fails, stop writes and preserve original evidence and checkpoints; do not delete markers or rebuild the chain to mask discrepancies. Older backups require migration before current verification; preserve the original and document the first baseline. See audit-integrity.md.

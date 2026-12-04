@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v2.3 — tamper-evident audit linkage
+
+Application audit events now have transactionally linked SHA-256 digests and workspace-chain checkpoints. Existing events are baselined at migration; backup verification checks the chain. Administrators can inspect local integrity and operators can verify a separately retained historical checkpoint using `audit_chain.py`. This detects inconsistencies but does not prevent a privileged writer from rewriting unanchored history. See [audit integrity and governance](docs/audit-integrity.md).
+
 ## v2.2 — authenticated encrypted backups
 
 Optional POSIX host CLI creates verified SQLite snapshots protected with AES-256-GCM, random keys and nonces, authenticated envelope metadata, owner-only files, no-overwrite restore and explicit re-encryption under a new key. Live SQLite files and search indexes are not encrypted by this application. Use separately protected keys and encrypted private staging. See [protected backup guide](docs/protected-backup.md). The app container remains dependency-free; run the CLI on an authorized host with the optional dependency.

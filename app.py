@@ -23,6 +23,7 @@ import strategy
 import search_index
 import model_gateway
 import federation
+import audit_chain
 from security_controls import VERSION as SECURITY_VERSION, strict_json, framing, PrincipalBudget
 import lifecycle
 from evaluation import evaluate
@@ -69,9 +70,10 @@ def init(path):
             db.execute("ALTER TABLE audit ADD COLUMN actor TEXT NOT NULL DEFAULT 'legacy-unknown'")
         lifecycle.migrate(db)
         search_index.migrate(db,STOP_WORDS)
+        audit_chain.migrate(db)
 
 def audit(db, action, target):
-    db.execute("INSERT INTO audit(action,target,created,actor) VALUES(?,?,?,?)", (action,str(target),now(),ACTOR.get()))
+    audit_chain.append(db,action,str(target),now(),ACTOR.get())
 
 def string(data, key, limit=2000):
     value = data.get(key)
@@ -439,7 +441,14 @@ def handler(path, token, named_json="", workspace_json="", federation_json=""):
             if self.path=="/api/metrics":
                 return self.send(200,metrics[self.workspace.name].snapshot())
             if self.path=="/api/capabilities":
-                return self.send(200,{"api_version":"2.2","protected_backup_format":"ROSBKP01","live_database_encrypted":False,"federation_version":federation.VERSION,"federation_enabled":federated is not None,"release_status":"reference_candidate","security_controls_version":SECURITY_VERSION,"search_index_version":search_index.VERSION,"portfolio_version":strategy.VERSION,"experiment_analysis_version":experimentation.METHOD_VERSION,"retrieval_modes":["lexical","concept","hybrid"],"hybrid_ranking_version":ranking.VERSION,"workspace":self.workspace.name,"exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False,"push_client_supported":True,"connector_namespace":self.principal.name if self.principal.role=="connector" else None},"role":self.principal.role})
+                return self.send(200,{"api_version":"2.3","audit_chain_version":audit_chain.VERSION,"protected_backup_format":"ROSBKP01","live_database_encrypted":False,"federation_version":federation.VERSION,"federation_enabled":federated is not None,"release_status":"reference_candidate","security_controls_version":SECURITY_VERSION,"search_index_version":search_index.VERSION,"portfolio_version":strategy.VERSION,"experiment_analysis_version":experimentation.METHOD_VERSION,"retrieval_modes":["lexical","concept","hybrid"],"hybrid_ranking_version":ranking.VERSION,"workspace":self.workspace.name,"exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False,"push_client_supported":True,"connector_namespace":self.principal.name if self.principal.role=="connector" else None},"role":self.principal.role})
+            if self.path=="/api/audit-integrity":
+                with closing(connect(self.workspace.path)) as db:
+                    db.execute("BEGIN")
+                    try:
+                        return self.send(200,audit_chain.inspect(db))
+                    except (ValueError,TypeError,UnicodeError):
+                        return self.send(409,{"status":"integrity_failed","error":"Audit chain verification failed"})
             if self.path=="/api/search-index":
                 with closing(connect(self.workspace.path)) as db:
                     db.execute("BEGIN")
