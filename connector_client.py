@@ -8,6 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from security_controls import strict_json
 
 MAX_BYTES=128*1024
 MAX_RESPONSE=512*1024
@@ -35,7 +36,7 @@ def load_payload(path):
         raw=stream.read(MAX_BYTES+1)
     if len(raw)>MAX_BYTES:
         raise ValueError("Input exceeds 128 KiB")
-    payload=json.loads(raw)
+    payload=strict_json(raw)
     if not isinstance(payload,dict):
         raise ValueError("Expected JSON object")
     return payload
@@ -70,13 +71,13 @@ def push(destination,token,payload,kind="batch",confirm=False):
             raise ValueError("Destination connection failed") from None
         if len(result)>MAX_RESPONSE:
             raise ValueError("Destination response exceeds limit")
-        parsed=json.loads(result)
+        parsed=strict_json(result)
         if not isinstance(parsed,dict):
             raise ValueError("Unexpected destination response")
         return parsed
     caps=request("/api/capabilities")
     exchange=caps.get("exchange")
-    if (caps.get("api_version") not in ("1.1","1.2","1.3","1.4","1.5","1.6","1.7","1.8") or caps.get("role")!="connector"
+    if (caps.get("api_version") not in ("1.1","1.2","1.3","1.4","1.5","1.6","1.7","1.8","1.9") or caps.get("role")!="connector"
             or not isinstance(exchange,dict) or exchange.get("push_client_supported") is not True
             or exchange.get("import_allowed") is not True):
         raise ValueError("Destination does not advertise compatible scoped connector access")

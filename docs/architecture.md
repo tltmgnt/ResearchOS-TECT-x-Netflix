@@ -84,3 +84,7 @@ strategy.py uses existing workspace records for strategic_objective, kpi_observa
 ## v1.8 retrieval infrastructure
 
 search_index.py stores token frequencies, legacy title/body weights, concept postings and document lengths in workspace-local SQLite tables. Query matching uses indexed term lookups with current eligibility joins; hybrid corpus totals use eligible document metadata. Only the top five original source bodies are fetched. Evidence insertion and index updates share a transaction. Migration backfills existing data, and an administrator can rebuild the derived index. The scan ranker remains a parity oracle. Overview uses SQL aggregation rather than decoding all records. See performance.md.
+
+## v1.9 security controls
+
+security_controls.py validates JSON and request framing and maintains a bounded process-local token bucket per configured workspace/principal. model_gateway.py is the shared external completion transport for free-text and structured drafts; it uses a fixed HTTPS origin, certificate validation, no redirects/proxies and bounded reads. Claim-level validation remains separate. See security-acceptance.md for threat model and limitations.

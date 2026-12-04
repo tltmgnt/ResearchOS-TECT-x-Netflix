@@ -31,3 +31,7 @@ Enterprise SSO/MFA, per-record and tenant authorization, validated remote connec
 Back up the database with the operations CLI before any upgrade. Restore to a new verified path with the service stopped and select a previously validated commit; do not overwrite a running database. Schema additions from earlier phases are additive, but rollback compatibility has not been comprehensively tested. Follow docs/operations.md.
 
 The project is a reference implementation for synthetic and explicitly authorized local data, not enterprise-ready software.
+
+## v1.9 additional acceptance checks
+
+Run the full regression suite including strict JSON, request framing, principal budgets, role authorization and mocked provider transport tests; also run the synthetic index benchmark. Document results against the exact candidate commit. See [security acceptance](security-acceptance.md) for residual risks. These checks do not substitute for independent review or production sign-off.

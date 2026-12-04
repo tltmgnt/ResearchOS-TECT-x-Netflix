@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9 — local security hardening
+- Strict JSON and HTTP framing, principal request budgets, consistent defensive headers.
+- Shared bounded external-model transport and adversarial tests.
+- Threat model and documented acceptance gates.
+
 ## 1.8 — indexed retrieval and performance
 - Transactional workspace-local inverted index for all retrieval modes.
 - SQL overview aggregation, index inspection and rebuild, migration and recovery checks.

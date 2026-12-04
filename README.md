@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v1.9 — security hardening and acceptance gates
+
+Strict UTF-8 JSON parsing rejects duplicate members, invalid Unicode, nonfinite values and excessive nesting. HTTP framing rejects duplicate critical headers and unsupported encodings. Authenticated principals have workspace-scoped request budgets. Both optional model paths share fixed-endpoint, certificate-validated bounded transport without redirects or environment proxies. Adversarial regression tests and a threat model document remaining risks. See [security acceptance](docs/security-acceptance.md). No production certification is claimed.
+
 ## v1.8 — indexed retrieval and performance tooling
 
 Workspace-local transactional postings replace repeated full-text scans while preserving lexical, concept and hybrid ranking semantics. The index is backfilled on migration and updated atomically with evidence creation. Administrators can inspect or rebuild it. Overview counts use SQL aggregation. Run `python benchmark_search.py` for isolated synthetic parity and timing measurements. See [performance guide](docs/performance.md). No production throughput or latency guarantee is claimed.
