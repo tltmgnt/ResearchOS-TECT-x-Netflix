@@ -15,6 +15,7 @@ class ExchangeTest(unittest.TestCase):
             app.init(b)
             with closing(app.connect(a)) as db,db:
                 item=app.evidence(db,{"title":"Fictional café","source":"synthetic://a","body":"Discovery 🎬 note","shareable":True})
+            with closing(app.connect(a)) as db,db:
                 bundle=app.dispatch(db,"/api/exchange/export",{"source_system":"workspace_a","evidence_ids":[item["id"]],"confirm_export":True})
             with closing(app.connect(b)) as db,db:
                 result=app.dispatch(db,"/api/exchange/import",json.loads(json.dumps(bundle,ensure_ascii=False)))

@@ -261,6 +261,39 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(self.call("/api/exchange/import",bundle,token=self.researcher)[1]["created"],0)
         self.assertEqual(self.call("/api/overview")[1]["counts"]["evidence"],5)
 
+    def test_pilot_acceptance(self):
+        self.call("/api/demo",{})
+        plan={"title":"Synthetic sandbox","scope":"Demo only","mode":"concept","minimum_cases":2,
+              "thresholds":{"precision_at_5":0.4,"recall_at_5":1,"no_match_accuracy":1}}
+        self.assertEqual(self.call("/api/pilot-plans",plan,token=self.viewer)[0],403)
+        status,p=self.call("/api/pilot-plans",plan,token=self.researcher)
+        self.assertEqual(status,200)
+        _,ev=self.call("/api/evaluations",{"cases":[{"question":"findability","relevant_ids":[1,2]},
+                  {"question":"zzzz-no-match","relevant_ids":[]}]},token=self.researcher)
+        assessment={"plan_id":p["id"],"evaluation_id":ev["id"],"checks":{"authorized_data":True,"security_review":True,"recovery_drill":True,"source_review":True},
+                    "outcome":"recommend_sandbox","rationale":"Fictional criteria met","evidence_ids":[1],
+                    "baseline_minutes":10,"observed_minutes":8,"measurement_method":"Manual synthetic tasks"}
+        self.assertEqual(self.call("/api/pilot-assessments",assessment,token=self.researcher)[0],403)
+        failed={**assessment,"checks":{**assessment["checks"],"security_review":False}}
+        self.assertEqual(self.call("/api/pilot-assessments",failed,token=self.reviewer)[0],400)
+        status,a=self.call("/api/pilot-assessments",assessment,token=self.reviewer)
+        self.assertEqual(status,200)
+        self.assertTrue(all(g["pass"] for g in a["gates"]))
+        self.assertAlmostEqual(a["time_comparison"]["relative_reduction"],0.2)
+        self.assertEqual(self.call("/api/pilot-assessments",assessment,token=self.reviewer)[0],400)
+        counts=self.call("/api/overview")[1]["counts"]
+        self.assertEqual((counts["pilot_plans"],counts["pilot_assessments"]),(1,1))
+
+    def test_pilot_preregistration_and_separation(self):
+        self.call("/api/demo",{})
+        _,early=self.call("/api/evaluations",{"cases":[{"question":"discovery","relevant_ids":[1,2]}]})
+        _,p=self.call("/api/pilot-plans",{"title":"Plan","scope":"Synthetic","mode":"concept","minimum_cases":2,
+                    "thresholds":{"precision_at_5":0,"recall_at_5":0,"no_match_accuracy":0}})
+        a={"plan_id":p["id"],"evaluation_id":early["id"]}
+        self.assertEqual(self.call("/api/pilot-assessments",a,token=self.reviewer)[0],400)
+        _,later=self.call("/api/evaluations",{"cases":[{"question":"discovery","relevant_ids":[1,2]}]})
+        self.assertEqual(self.call("/api/pilot-assessments",{**a,"evaluation_id":later["id"]})[0],400)
+
     def test_external_eligible_only(self):
         self.call("/api/demo",{})
         _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})

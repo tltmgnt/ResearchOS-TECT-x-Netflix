@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v0.9 — strategic sandbox pilot and acceptance
+
+Register retrieval acceptance thresholds before evaluation, then use a separate named reviewer to record a gated sandbox assessment and descriptive time comparison. Missing metrics or failed checklist attestations block a continuation recommendation. See [pilot proposal and acceptance protocol](docs/pilot.md). This is not a production or Netflix approval workflow.
+
 ## v0.8 — interoperable evidence exchange
 
 Versioned JSON bundles transfer selected evidence between authorized local workspaces. Bundles include a deterministic SHA-256 checksum, strict format/version validation, bounded batch size and idempotent import. Imported evidence remains non-shareable. See [exchange contract](docs/exchange.md) and [JSON schema](contracts/evidence-exchange-v1.schema.json). No remote connector is implemented.
@@ -82,6 +86,8 @@ All API endpoints require Authorization: Bearer TOKEN except GET /health and GET
 | POST | /api/exchange/import | Validate and import evidence bundle |
 | GET | /api/metrics | Administrator-only process metrics |
 | POST | /api/evaluations | Persist labeled retrieval comparison |
+| POST | /api/pilot-plans | Register sandbox plan and criteria |
+| POST | /api/pilot-assessments | Record gated sandbox assessment |
 | POST | /api/import | Atomic offline evidence batch import |
 | GET | /api/overview | Workspace totals and recent records |
 | GET | /api/graph | Recent knowledge graph and evidence links |

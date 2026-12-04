@@ -16,6 +16,7 @@ from orchestration import research_packet
 from identity import ACTOR, credentials, authenticate, allowed, known_route, constrain
 from adapters import import_batch
 from exchange import export_bundle, import_bundle, FORMAT, VERSION
+from pilot import plan as pilot_plan, assess as pilot_assess
 from evaluation import evaluate
 from observability import Metrics
 from operations import ready
@@ -195,6 +196,11 @@ def workflows(db):
         "review":dict(id=row["review_id"],**json.loads(row["review_payload"])) if row["review_id"] is not None else None} for row in rows]}
 
 def dispatch(db, route, data):
+    if route=="/api/pilot-plans":
+        return save(db,"pilot_plan",pilot_plan(data))
+    if route=="/api/pilot-assessments":
+        db.execute("BEGIN IMMEDIATE")
+        return save(db,"pilot_assessment",pilot_assess(db,data,linked_ids))
     if route=="/api/exchange/export":
         db.execute("BEGIN IMMEDIATE")
         bundle=export_bundle(db,data,MAX_BODY)
@@ -270,11 +276,11 @@ def state(db):
 def overview(db):
     counts = {"evidence": db.execute("SELECT COUNT(*) FROM evidence").fetchone()[0],
               "shareable_evidence": db.execute("SELECT COUNT(*) FROM evidence WHERE shareable=1").fetchone()[0],
-              "briefs": 0, "experiments": 0, "decisions": 0, "workflows": 0, "reviews": 0, "evaluations": 0, "audit_events": db.execute("SELECT COUNT(*) FROM audit").fetchone()[0]}
+              "briefs": 0, "experiments": 0, "decisions": 0, "workflows": 0, "reviews": 0, "evaluations": 0, "pilot_plans": 0, "pilot_assessments": 0, "audit_events": db.execute("SELECT COUNT(*) FROM audit").fetchone()[0]}
     statuses = dict.fromkeys(("proposed","approved","rejected"),0)
     for row in db.execute("SELECT kind,payload FROM records"):
         kind = row["kind"]
-        if kind in ("brief","experiment","decision","workflow","review","evaluation"):
+        if kind in ("brief","experiment","decision","workflow","review","evaluation","pilot_plan","pilot_assessment"):
             counts[kind+"s"] += 1
         if kind == "decision":
             status = json.loads(row["payload"]).get("status")
@@ -338,7 +344,7 @@ def handler(path, token, named_json=""):
             if self.path=="/api/metrics":
                 return self.send(200,metrics.snapshot())
             if self.path=="/api/capabilities":
-                return self.send(200,{"api_version":"0.8","exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False},"role":self.principal.role})
+                return self.send(200,{"api_version":"0.9","exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False},"role":self.principal.role})
             if self.path=="/api/me":
                 return self.send(200,{"name":self.principal.name,"role":self.principal.role})
             if self.path in ("/api/state","/api/overview","/api/graph","/api/workflows"):

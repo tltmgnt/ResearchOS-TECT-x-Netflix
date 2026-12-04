@@ -15,8 +15,8 @@ ROLES = {"admin","researcher","reviewer","viewer"}
 READ_ROUTES = {"/api/state","/api/overview","/api/graph","/api/workflows","/api/me","/api/capabilities"}
 WRITE_ROUTES = {
     "viewer": {"/api/search"},
-    "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows","/api/evaluations","/api/exchange/export","/api/exchange/import"},
-    "reviewer": {"/api/search","/api/decisions","/api/workflow-reviews"},
+    "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows","/api/evaluations","/api/exchange/export","/api/exchange/import","/api/pilot-plans"},
+    "reviewer": {"/api/search","/api/decisions","/api/workflow-reviews","/api/pilot-assessments"},
 }
 ADMIN_ROUTES = set.union(*WRITE_ROUTES.values()) | {"/api/demo"}
 

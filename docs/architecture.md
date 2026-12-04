@@ -44,3 +44,7 @@ runtime.py limits concurrent connection handlers using a semaphore, applies sock
 ## v0.8 interoperability
 
 exchange.py defines a versioned offline JSON envelope and canonical SHA-256 checksum. The exporter reads explicitly selected evidence in a transaction and audits its checksum. The importer validates the envelope and checksum before delegating to the existing atomic import adapter. No shareability flags, credentials, decisions or audit history are transferred. API capability discovery reports the supported version and exchange permissions. The origin namespace is operator-assigned and must be unique across source workspaces; checksums do not authenticate origin. See [exchange contract](exchange.md).
+
+## v0.9 acceptance framework
+
+pilot.py registers immutable plan records and validates assessment records against a later evaluation, checklist attestations and evidence IDs. Separate configured principals are required for plan and assessment. A transaction serializes the one-assessment-per-plan rule. Failed gates prohibit recommend_sandbox; revise/reject remain available. Counts and records appear in the executive dashboard. No external actions or deployment authorization occur.
