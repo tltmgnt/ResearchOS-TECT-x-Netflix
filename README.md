@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v1.4 — isolated local workspaces
+
+Configure up to 16 separate SQLite workspaces on one local server. Credentials are globally unique and bound to exactly one workspace; all data routes, role checks and authenticated request metrics operate within that workspace. A database binding marker rejects accidental reassignment. Existing single-workspace configuration remains the default. Explicit authorized evidence exchange is the only implemented cross-workspace transfer mechanism. See [workspace configuration](docs/workspaces.md). This is application-level isolation, not independent infrastructure or record-level access control.
+
 ## v1.3 — knowledge lifecycle and retention review
 
 Administrators can classify evidence as internal or restricted, archive/reactivate it, record preservation holds and assign retention review dates. Restricted, archived and held evidence is blocked from new external model transmission and exchange export; archived evidence is omitted from new retrieval. All existing records, direct inspection and backups are retained. This is a prospective policy layer, not erasure, access isolation or compliance certification. See [lifecycle governance](docs/lifecycle.md).
@@ -124,4 +128,4 @@ All API endpoints require Authorization: Bearer TOKEN except GET /health and GET
 
 ## Pilot scope
 
-See [pilot plan](docs/pilot.md) and [security model](SECURITY.md). This is a single-workspace reference platform, not production software. Enterprise identity, fine-grained authorization, data deletion/retention, verified data connectors, statistical inference, independent evaluations, offsite backup management and operational approval are future gates.
+See [pilot plan](docs/pilot.md) and [security model](SECURITY.md). This is a local reference platform with optional separate workspace databases, not production software. Enterprise identity, fine-grained authorization, data deletion/retention, verified data connectors, statistical inference, independent evaluations, offsite backup management and operational approval are future gates.

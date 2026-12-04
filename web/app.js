@@ -1,8 +1,11 @@
 "use strict";
 const byId = id => document.getElementById(id);
 const status = message => { byId("status").textContent = message; };
+let credentialEpoch=0;
 async function api(path, data) {
-  const options = {headers: {Authorization: "Bearer " + byId("token").value}};
+  const epoch=credentialEpoch;
+  const token=byId("token").value;
+  const options = {headers: {Authorization: "Bearer " + token}};
   if (data !== undefined) {
     options.method = "POST";
     options.headers["Content-Type"] = "application/json";
@@ -10,6 +13,7 @@ async function api(path, data) {
   }
   const response = await fetch("/api/" + path, options);
   const result = await response.json();
+  if (epoch!==credentialEpoch || token!==byId("token").value) throw new Error("Credential changed; discarded response");
   if (!response.ok) throw new Error(result.error || "Request failed");
   return result;
 }
@@ -64,7 +68,7 @@ byId("graph-refresh").onclick=()=>run(loadGraph);
 byId("graph-focus").onchange=renderGraph;
 async function refresh() {
   const [data, overview, runs, me] = await Promise.all([api("state"), api("overview"), api("workflows"), api("me")]);
-  byId("identity").textContent="Principal: "+me.name+" · "+me.role;
+  byId("identity").textContent="Workspace: "+me.workspace+" · Principal: "+me.name+" · "+me.role;
   const metrics = byId("metrics");
   metrics.replaceChildren();
   for (const key of ["evidence","briefs","experiments","decisions","workflows","reviews","evaluations","pilot_plans","pilot_assessments","grounded_drafts","claim_reviews","lifecycle_events","audit_events"]) {
@@ -88,7 +92,8 @@ async function refresh() {
   status("Workspace connected. Showing latest 100 records per section.");
 }
 async function run(fn) {
-  try { await fn(); } catch (error) { status(error.message); }
+  const epoch=credentialEpoch;
+  try { await fn(); } catch (error) { if(epoch===credentialEpoch) status(error.message); }
 }
 async function submit(path, data) {
   const result = await api(path, data);
@@ -216,4 +221,15 @@ byId("lifecycle-form").addEventListener("submit",event=>{
 byId("lifecycle-refresh").onclick=()=>run(async()=>{
   byId("lifecycle-report").textContent="";
   byId("lifecycle-report").textContent=JSON.stringify(await api("lifecycle"),null,2);
+});
+
+byId("token").addEventListener("input",()=>{
+  credentialEpoch++;
+  currentGraph=null;
+  for (const id of ["identity","metrics","decisions-summary","workflows","inventory","grounded-records","pilot-records","evaluation-summary","records","audit","result","source-result","service-metrics","lifecycle-report","graph-summary","graph-links"]) {
+    byId(id).replaceChildren();
+  }
+  byId("graph-focus").replaceChildren(new Option("Choose a node",""));
+  for (const form of document.querySelectorAll("form")) form.reset();
+  status("Credential changed. Connect to the selected workspace.");
 });

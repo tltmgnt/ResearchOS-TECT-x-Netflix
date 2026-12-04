@@ -26,3 +26,7 @@ Production integration requires authorized source contracts, managed secrets, SS
 ## v1.1 connector service principal
 
 A connector role is distinct from the four human-oriented roles above. Its name must be a lowercase valid source namespace. It can only GET /api/me and /api/capabilities and POST /api/import and /api/exchange/import, with source_system equal to that name. It has no general workspace read or search permission. See [connector guide](connectors.md).
+
+## v1.4 workspace scoping
+
+Every configured token is bound to one workspace. Names may repeat across workspaces, but tokens and database files must be distinct. Administrators manage only their own workspace through the API. GET /api/me includes workspace. Existing within-workspace role and read permissions are unchanged. See [workspace guide](workspaces.md).

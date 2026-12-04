@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4 — workspace isolation
+- Deployment-configured separate SQLite workspaces and globally unique credential binding.
+- Workspace-scoped administrator privileges, metrics and identity discovery.
+- Database binding markers, browser credential-switch clearing and isolation regression tests.
+
 ## 1.3 — evidence lifecycle governance
 - Administrator policy updates, classification, reversible archival and preservation holds.
 - Retention review queue, audited changes, prospective retrieval and transfer restrictions.

@@ -13,7 +13,7 @@ from threading import Thread
 from pathlib import Path
 from knowledge import semantic_score, graph
 from orchestration import research_packet
-from identity import ACTOR, credentials, authenticate, allowed, known_route, constrain
+from identity import ACTOR, allowed, known_route, constrain
 from adapters import import_batch
 from exchange import export_bundle, import_bundle, FORMAT, VERSION
 from pilot import plan as pilot_plan, assess as pilot_assess
@@ -23,6 +23,7 @@ from evaluation import evaluate
 from observability import Metrics
 from operations import ready
 from runtime import BoundedServer
+from workspaces import registry, authenticate_workspace, bind
 from time import monotonic
 
 ROOT = Path(__file__).resolve().parent
@@ -309,12 +310,19 @@ def overview(db):
             "decision_status":statuses, "recent_records":recent,
             "limitations":"Counts reflect local workspace records, not business outcomes. Reviewer identities are self-reported. Recent records may contain confidential content."}
 
-def handler(path, token, named_json=""):
-    entries=credentials(token,named_json)
-    metrics=Metrics()
+def handler(path, token, named_json="", workspace_json=""):
+    spaces=registry(path,token,named_json,workspace_json)
+    # Provision and bind all databases before accepting requests.
+    for space in spaces:
+        init(space.path)
+        with closing(connect(space.path)) as db, db:
+            bind(db,space)
+    metrics={space.name:Metrics() for space in spaces}
     class Handler(BaseHTTPRequestHandler):
         def handle_one_request(self):
             self.request_started=monotonic()
+            self.workspace=None
+            self.principal=None
             super().handle_one_request()
         def send(self,status,body,content_type="application/json; charset=utf-8"):
             raw=json.dumps(body,allow_nan=False).encode() if not isinstance(body,bytes) else body
@@ -322,7 +330,8 @@ def handler(path, token, named_json=""):
             route=self.path if known_route(method,self.path) or self.path in ("/health","/ready","/","/app.js","/style.css") else "other"
             if re.fullmatch(r"/api/evidence/[1-9][0-9]{0,17}",route):
                 route="/api/evidence/{id}"
-            metrics.record(method,route,status,(monotonic()-self.request_started)*1000)
+            if self.workspace is not None:
+                metrics[self.workspace.name].record(method,route,status,(monotonic()-self.request_started)*1000)
             self.send_response(status)
             self.send_header("Content-Type",content_type)
             self.send_header("Content-Length",str(len(raw)))
@@ -335,10 +344,11 @@ def handler(path, token, named_json=""):
             self.end_headers()
             self.wfile.write(raw)
         def authorized(self):
-            self.principal=authenticate(self.headers.get("Authorization",""),entries)
-            if self.principal is None:
+            match=authenticate_workspace(self.headers.get("Authorization",""),spaces)
+            if match is None:
                 self.send(401,{"error":"Valid bearer token required"})
                 return False
+            self.workspace,self.principal=match
             if not known_route(self.command,self.path):
                 self.send(404,{"error":"Unknown endpoint"})
                 return False
@@ -350,7 +360,7 @@ def handler(path, token, named_json=""):
             if self.path=="/health":
                 return self.send(200,{"status":"ok"})
             if self.path=="/ready":
-                healthy=ready(path)
+                healthy=all(ready(space.path) for space in spaces)
                 return self.send(200 if healthy else 503,{"status":"ready" if healthy else "not_ready"})
             assets={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css")}
             if self.path in assets:
@@ -359,23 +369,23 @@ def handler(path, token, named_json=""):
             if not self.authorized():
                 return
             if self.path=="/api/metrics":
-                return self.send(200,metrics.snapshot())
+                return self.send(200,metrics[self.workspace.name].snapshot())
             if self.path=="/api/capabilities":
-                return self.send(200,{"api_version":"1.3","exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False,"push_client_supported":True,"connector_namespace":self.principal.name if self.principal.role=="connector" else None},"role":self.principal.role})
+                return self.send(200,{"api_version":"1.4","workspace":self.workspace.name,"exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False,"push_client_supported":True,"connector_namespace":self.principal.name if self.principal.role=="connector" else None},"role":self.principal.role})
             if self.path=="/api/lifecycle":
-                with closing(connect(path)) as db:
+                with closing(connect(self.workspace.path)) as db:
                     db.execute("BEGIN")
                     return self.send(200,lifecycle.report(db))
             if self.path=="/api/me":
-                return self.send(200,{"name":self.principal.name,"role":self.principal.role})
+                return self.send(200,{"name":self.principal.name,"role":self.principal.role,"workspace":self.workspace.name})
             if self.path in ("/api/state","/api/overview","/api/graph","/api/workflows"):
-                with closing(connect(path)) as db:
+                with closing(connect(self.workspace.path)) as db:
                     db.execute("BEGIN")
                     view={"/api/state":state,"/api/overview":overview,"/api/graph":graph,"/api/workflows":workflows}[self.path]
                     return self.send(200,view(db))
             match=re.fullmatch(r"/api/evidence/([1-9][0-9]{0,17})",self.path)
             if match:
-                with closing(connect(path)) as db:
+                with closing(connect(self.workspace.path)) as db:
                     row=db.execute("SELECT * FROM evidence WHERE id=?",(int(match.group(1)),)).fetchone()
                     return self.send(200,dict(row)) if row else self.send(404,{"error":"Evidence not found"})
             self.send(404,{"error":"Unknown endpoint"})
@@ -397,7 +407,7 @@ def handler(path, token, named_json=""):
                 data=constrain(self.principal,self.path,data)
                 context=ACTOR.set(self.principal.name)
                 try:
-                    with closing(connect(path)) as db, db:
+                    with closing(connect(self.workspace.path)) as db, db:
                         result=dispatch(db,self.path,data)
                 finally:
                     ACTOR.reset(context)
@@ -424,13 +434,12 @@ def main():
     if len(token)<24:
         raise SystemExit("Set RESEARCHOS_TOKEN to a secret of at least 24 characters")
     path=os.environ.get("RESEARCHOS_DB","researchos.db")
-    init(path)
     host=os.environ.get("RESEARCHOS_HOST","127.0.0.1")
     port=int(os.environ.get("RESEARCHOS_PORT","8080"))
     try:
-        request_handler=handler(path,token,os.environ.get("RESEARCHOS_PRINCIPALS",""))
-    except ValueError:
-        raise SystemExit("Invalid local principal configuration; see docs/identity.md") from None
+        request_handler=handler(path,token,os.environ.get("RESEARCHOS_PRINCIPALS",""),os.environ.get("RESEARCHOS_WORKSPACES",""))
+    except (ValueError,OSError,sqlite3.Error,RuntimeError):
+        raise SystemExit("Invalid workspace or principal configuration; see docs/workspaces.md") from None
     try:
         server=BoundedServer((host,port),request_handler,
             workers=int(os.environ.get("RESEARCHOS_WORKERS","16")),

@@ -64,3 +64,7 @@ grounding.py implements bounded local extraction and an optional structured mode
 ## v1.3 evidence lifecycle
 
 lifecycle.py migrates additive evidence columns, validates complete policy updates and emits lifecycle_event records in the same transaction. Retrieval omits archived sources; external retrieval and explicit exchange export reject archived, restricted and held sources. Direct inspection and existing records remain available for traceability. Retention dates populate an administrator review queue, not a deletion scheduler. Backup verification checks the new schema. See lifecycle.md.
+
+## v1.4 workspace isolation
+
+workspaces.py validates a bounded deployment registry, unique credential ownership and non-aliased database paths. Each database is initialized and marked with its workspace name. Authenticated requests select their database from credential matching, never from a request-supplied workspace ID. Roles and process-local metrics are scoped to that workspace. Public readiness reports aggregate health only. Explicit evidence exchange can transfer selected authorized records between workspaces; no shared search index or automatic federation exists.

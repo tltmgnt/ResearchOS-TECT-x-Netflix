@@ -172,7 +172,7 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(self.call("/api/workflow-reviews",review)[0],400)
 
     def test_roles_and_actor(self):
-        self.assertEqual(self.call("/api/me",token=self.viewer)[1],{"name":"view-a","role":"viewer"})
+        self.assertEqual(self.call("/api/me",token=self.viewer)[1],{"name":"view-a","role":"viewer","workspace":"default"})
         self.assertEqual(self.call("/api/demo",{},token=self.viewer)[0],403)
         self.assertEqual(self.call("/api/state",token="invalid")[0],401)
         self.assertEqual(self.call("/api/search",{"question":"x"},token=self.viewer)[0],200)
@@ -235,7 +235,7 @@ class HTTPTest(unittest.TestCase):
         self.call("/api/private-unrecognized-value")
         status,result=self.call("/api/metrics")
         self.assertEqual(status,200)
-        self.assertGreaterEqual(result["requests"],6)
+        self.assertGreaterEqual(result["requests"],5)
         self.assertIn("/api/evidence/{id}",[r["route"] for r in result["series"]])
         self.assertNotIn("private-unrecognized-value",json.dumps(result))
         self.assertNotIn("view-a",json.dumps(result))
