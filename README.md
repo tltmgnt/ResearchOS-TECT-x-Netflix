@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v1.5 — hybrid research retrieval
+
+A third offline ranking mode combines Unicode-normalized BM25 lexical relevance with a transparent controlled-vocabulary boost. Search and workflow packets expose score components, matching terms and eligible corpus size. Evaluations compare all three modes; existing evaluation records remain readable. No embeddings, external retrieval provider or global workspace index are used. See [hybrid ranking](docs/ranking.md).
+
 ## v1.4 — isolated local workspaces
 
 Configure up to 16 separate SQLite workspaces on one local server. Credentials are globally unique and bound to exactly one workspace; all data routes, role checks and authenticated request metrics operate within that workspace. A database binding marker rejects accidental reassignment. Existing single-workspace configuration remains the default. Explicit authorized evidence exchange is the only implemented cross-workspace transfer mechanism. See [workspace configuration](docs/workspaces.md). This is application-level isolation, not independent infrastructure or record-level access control.

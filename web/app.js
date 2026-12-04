@@ -85,7 +85,7 @@ async function refresh() {
   show("inventory", data.evidence, r => "#" + r.id + " · " + r.title + " · " + r.classification + " · " + r.lifecycle);
   show("grounded-records",data.records.filter(r=>r.kind==="grounded_draft"||r.kind==="claim_review"),r=>"#"+r.id+" · "+r.kind+" · "+r.payload.status);
   show("pilot-records",data.records.filter(r=>r.kind==="pilot_plan"||r.kind==="pilot_assessment"),r=>"#"+r.id+" · "+r.kind+" · "+r.payload.title);
-  show("evaluation-summary",data.records.filter(r=>r.kind==="evaluation").map(r=>({id:r.id,created:r.created,lexical:r.payload.modes.lexical.summary,concept:r.payload.modes.concept.summary})),r=>"#"+r.id+" · "+r.created);
+  show("evaluation-summary",data.records.filter(r=>r.kind==="evaluation").map(r=>({id:r.id,created:r.created,lexical:r.payload.modes.lexical.summary,concept:r.payload.modes.concept.summary,hybrid:r.payload.modes.hybrid?.summary??null})),r=>"#"+r.id+" · "+r.created);
   show("records", data.records, r => "#" + r.id + " · " + r.kind + " · " + (r.payload.title || r.payload.name || r.payload.question));
   show("audit", data.audit, r => r.created + " · " + r.actor + " · " + r.action + " · " + r.target);
   if (currentGraph) await loadGraph();

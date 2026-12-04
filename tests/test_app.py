@@ -363,6 +363,40 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(self.call("/api/exchange/export",export)[0],200)
         self.assertEqual(self.call("/api/overview")[1]["counts"]["lifecycle_events"],3)
 
+    def test_hybrid_retrieval_and_evaluation(self):
+        self.call("/api/demo",{})
+        status,result=self.call("/api/search",{"question":"findability","retrieval_mode":"hybrid"})
+        self.assertEqual(status,200)
+        self.assertEqual([r["id"] for r in result["results"]],[1,2])
+        self.assertEqual(result["results"][0]["ranking_explanation"]["bm25"],0)
+        self.assertEqual(result["results"][0]["ranking_explanation"]["concept_boost"],0.75)
+        self.assertEqual(self.call("/api/search",{"question":"zzzz-no-match","retrieval_mode":"hybrid"})[1]["results"],[])
+        status,packet=self.call("/api/workflows",{"question":"findability","retrieval_mode":"hybrid"})
+        self.assertEqual(status,200)
+        self.assertEqual(packet["evidence"][0]["ranking_version"],"bm25-concept-v1")
+        status,ev=self.call("/api/evaluations",{"cases":[{"question":"findability","relevant_ids":[1,2]},{"question":"zzzz-no-match","relevant_ids":[]}]})
+        self.assertEqual(status,200)
+        self.assertEqual(ev["modes"]["hybrid"]["summary"]["recall_at_5"],1)
+        self.assertEqual(ev["modes"]["hybrid"]["summary"]["no_match_accuracy"],1)
+        status,draft=self.call("/api/grounded-drafts",{"question":"findability","retrieval_mode":"hybrid"})
+        self.assertEqual(status,200)
+        self.assertEqual(len(draft["claims"]),2)
+
+    def test_hybrid_eligible_corpus_only(self):
+        _,eligible=self.call("/api/evidence",{"title":"Discovery","source":"synthetic://allowed","body":"Discovery note","shareable":True})
+        with patch("app.grounding.model_claims",return_value={"claims":[]}) as provider:
+            payload={"question":"discovery","retrieval_mode":"hybrid","external":True,"consent":True}
+            self.assertEqual(self.call("/api/grounded-drafts",payload)[0],200)
+            self.assertEqual([s["id"] for s in provider.call_args.args[1]],[eligible["id"]])
+        self.call("/api/demo",{})
+        policy={"evidence_id":eligible["id"],"classification":"internal","lifecycle":"archived","retention_review_on":None,"preservation_hold":False,"shareable":False,"reason":"Synthetic archival"}
+        self.assertEqual(self.call("/api/lifecycle",policy)[0],200)
+        found=self.call("/api/search",{"question":"discovery","retrieval_mode":"hybrid"})[1]["results"]
+        self.assertNotIn(eligible["id"],[r["id"] for r in found])
+        self.assertTrue(all(r["ranking_explanation"]["eligible_corpus_size"]==3 for r in found))
+        with patch("app.grounding.model_claims",side_effect=AssertionError("No eligible source")):
+            self.assertEqual(self.call("/api/grounded-drafts",payload)[1]["status"],"abstained")
+
     def test_external_eligible_only(self):
         self.call("/api/demo",{})
         _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})

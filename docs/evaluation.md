@@ -10,3 +10,7 @@ Positive cases: precision@5 = relevant retrieved / 5 (fixed denominator), recall
 GET /api/metrics (admin only) returns process uptime, total completed response counts and grouped request counts, mean and max handling latency by method, fixed route and HTTP status class. Evidence ID paths are normalized, other paths collapsed. No request payloads, user identifiers or authorization headers are collected. The current metrics request is not included in its own snapshot. Metrics reset on restart, are not persisted, do not include network transfer time, and do not substitute for production tracing or SLO monitoring.
 
 Pilot gates: agree on held-out labels, independent adjudication, baseline metrics, no-match tolerance and latency/error budgets before a controlled evaluation. Synthetic examples are not Netflix results.
+
+## v1.5 extension
+
+New evaluation records (evaluation_version 1.1) compare lexical, concept and hybrid rankings over the same snapshot. Old records retain their two original modes; hybrid metrics are unavailable for them. Existing metric definitions and no-match behavior are unchanged.

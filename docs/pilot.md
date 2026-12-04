@@ -25,3 +25,5 @@ Potential stakeholders: Product & Technology, Consumer Research, Data & Insights
 5. Present the packet to authorized stakeholders for separate approval. Never interpret sandbox acceptance as an official Netflix or CPTO endorsement or production authorization.
 
 Suggested synthetic demonstration: create named researcher and reviewer tokens, load demo data with admin, register a concept-mode plan with two cases and thresholds 0.4 precision, 0.8 recall, 1.0 no-match accuracy, run the findability and zzzz-no-match labeled cases, then review using fictional attestations and timings. These values demonstrate mechanics only. Actual pilot thresholds, security sign-off, data access and business outcomes are unknown.
+
+With v1.5, a pilot may also register hybrid as its retrieval mode. A later evaluation must actually contain that mode; an older two-mode evaluation cannot satisfy a hybrid plan.

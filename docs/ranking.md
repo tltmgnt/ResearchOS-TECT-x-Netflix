@@ -1,0 +1,9 @@
+# Hybrid evidence ranking (v1.5)
+
+The optional retrieval_mode hybrid is available on search, briefs, workflows and grounded drafts. Existing lexical and concept modes retain their scoring. All modes return at most five evidence records.
+
+Hybrid normalizes Unicode using NFKC and casefold, extracts Unicode word tokens excluding underscores, and removes the existing English stop words. It does not perform translation, linguistic segmentation or stemming. It doubles title token counts before BM25 scoring. For each unique query token, the inverse document frequency is log(1 + (N - df + 0.5)/(df + 0.5)); BM25 uses k1=1.2, b=0.75. The final score is BM25 + 0.75 per matching controlled-vocabulary concept. Zero-score documents are excluded. Ties use ascending evidence IDs after rounding to ten decimal places. Passage selection uses unique token overlap and concept boost, returning original verbatim text.
+
+The corpus is the active eligible evidence of the authenticated workspace. External generation only ranks shareable, non-restricted, unheld sources. No global statistics, network calls or embedding provider are used. Search results expose ranking_version and ranking_explanation with bm25, concept_boost, matched_terms and eligible_corpus_size; workflow packets preserve these explanations. Scores are not probabilities, calibrated confidence or verified relevance.
+
+Evaluation v1.1 compares all three modes using the same human labels. Old records show no hybrid results. Pilot plans may choose hybrid. Synthetic tests cover Unicode normalization, rare-term weighting, deterministic ties, concept-only retrieval, empty matches and lifecycle/consent boundaries. Real benchmark improvements are not established. Full corpus scanning is appropriate only for the bounded local reference setting; production indexing, learned retrieval and independent multilingual evaluation remain separate work.

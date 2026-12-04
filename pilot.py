@@ -5,7 +5,7 @@ from identity import ACTOR
 
 METRICS=("precision_at_5","recall_at_5","no_match_accuracy")
 CHECKS=("authorized_data","security_review","recovery_drill","source_review")
-MODES=("lexical","concept")
+MODES=("lexical","concept","hybrid")
 
 def text(data,key,limit=2000):
     value=data.get(key)
@@ -52,6 +52,8 @@ def assess(db,data,linked_ids):
     checks=data.get("checks")
     if not isinstance(checks,dict) or set(checks)!=set(CHECKS) or any(type(v) is not bool for v in checks.values()):
         raise ValueError("Provide all four checklist attestations as booleans")
+    if p["mode"] not in e["modes"]:
+        raise ValueError("Evaluation does not contain the registered retrieval mode")
     summary=e["modes"][p["mode"]]["summary"]
     gates=[{"name":key,"actual":summary[key],"minimum":p["thresholds"][key],
             "pass":summary[key] is not None and summary[key]>=p["thresholds"][key]} for key in METRICS]

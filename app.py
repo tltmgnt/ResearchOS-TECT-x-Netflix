@@ -18,6 +18,7 @@ from adapters import import_batch
 from exchange import export_bundle, import_bundle, FORMAT, VERSION
 from pilot import plan as pilot_plan, assess as pilot_assess
 import grounding
+import ranking
 import lifecycle
 from evaluation import evaluate
 from observability import Metrics
@@ -91,6 +92,8 @@ def terms(text):
 def retrieve(db, question, shareable_only=False, mode='lexical'):
     query = terms(question)
     rows = db.execute("SELECT * FROM evidence WHERE lifecycle='active' AND (?=0 OR (shareable=1 AND classification!='restricted' AND preservation_hold=0))", (int(shareable_only),))
+    if mode=="hybrid":
+        return ranking.rank(rows,question,STOP_WORDS)
     ranked = []
     for row in rows:
         item = dict(row)
@@ -106,6 +109,8 @@ def retrieve(db, question, shareable_only=False, mode='lexical'):
 
 def excerpt(body, question, mode='lexical'):
     chunks = re.split(r"(?<=[.!?])\s+|\n+", body)
+    if mode=="hybrid":
+        return max(chunks,key=lambda part:ranking.passage_score(question,part,STOP_WORDS))[:700]
     best = max(chunks, key=lambda part: len(terms(part) & terms(question)) + (len(semantic_score(question,part)) if mode=='concept' else 0))
     return best[:700]
 
@@ -161,7 +166,7 @@ def sample(data,key):
 
 def retrieval_mode(data):
     mode = data.get("retrieval_mode", "lexical")
-    if mode not in ("lexical","concept"):
+    if mode not in ("lexical","concept","hybrid"):
         raise ValueError("Invalid retrieval_mode")
     return mode
 
@@ -371,7 +376,7 @@ def handler(path, token, named_json="", workspace_json=""):
             if self.path=="/api/metrics":
                 return self.send(200,metrics[self.workspace.name].snapshot())
             if self.path=="/api/capabilities":
-                return self.send(200,{"api_version":"1.4","workspace":self.workspace.name,"exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False,"push_client_supported":True,"connector_namespace":self.principal.name if self.principal.role=="connector" else None},"role":self.principal.role})
+                return self.send(200,{"api_version":"1.5","retrieval_modes":["lexical","concept","hybrid"],"hybrid_ranking_version":ranking.VERSION,"workspace":self.workspace.name,"exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False,"push_client_supported":True,"connector_namespace":self.principal.name if self.principal.role=="connector" else None},"role":self.principal.role})
             if self.path=="/api/lifecycle":
                 with closing(connect(self.workspace.path)) as db:
                     db.execute("BEGIN")

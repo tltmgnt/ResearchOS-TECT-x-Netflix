@@ -7,7 +7,8 @@ def collect(question, mode, hits, excerpt):
     return [{"id":h["id"], "title":h["title"], "source":h["source"],
              "excerpt":excerpt(h["body"],question,mode),
              "sha256":sha256(h["body"].encode("utf-8")).hexdigest(),
-             "score":h["score"],"matched_concepts":h["matched_concepts"]}
+             "score":h["score"],"matched_concepts":h["matched_concepts"],
+             **({"ranking_explanation":h["ranking_explanation"],"ranking_version":h["ranking_version"]} if "ranking_explanation" in h else {})}
             for h in hits]
 
 def critique(evidence, hits):

@@ -68,3 +68,7 @@ lifecycle.py migrates additive evidence columns, validates complete policy updat
 ## v1.4 workspace isolation
 
 workspaces.py validates a bounded deployment registry, unique credential ownership and non-aliased database paths. Each database is initialized and marked with its workspace name. Authenticated requests select their database from credential matching, never from a request-supplied workspace ID. Roles and process-local metrics are scoped to that workspace. Public readiness reports aggregate health only. Explicit evidence exchange can transfer selected authorized records between workspaces; no shared search index or automatic federation exists.
+
+## v1.5 hybrid ranking
+
+ranking.py computes BM25 over the eligible active evidence rows of the selected workspace, weighting title tokens twice and adding a fixed controlled-vocabulary concept boost. The hybrid ranker is deterministic and exposes component scores and matching terms. No persisted index or embeddings. Evaluation v1.1 compares all three modes. Legacy evaluation records remain readable and cannot satisfy a hybrid pilot without a hybrid result.

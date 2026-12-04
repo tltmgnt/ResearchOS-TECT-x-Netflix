@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5 — hybrid retrieval
+- Unicode-normalized BM25 plus controlled-vocabulary relevance boost with score explanations.
+- Hybrid search, briefs, workflows, grounded drafts, evaluations and pilot mode support.
+- Regression tests for ranking, abstention and eligible-corpus filtering.
+
 ## 1.4 — workspace isolation
 - Deployment-configured separate SQLite workspaces and globally unique credential binding.
 - Workspace-scoped administrator privileges, metrics and identity discovery.

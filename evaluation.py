@@ -1,7 +1,7 @@
 """Offline labeled retrieval evaluation. Labels are caller-supplied judgments."""
 from statistics import mean
 
-MODES = ("lexical","concept")
+MODES = ("lexical","concept","hybrid")
 
 def evaluate(db, data, retrieve):
     cases=data.get("cases")
@@ -43,7 +43,7 @@ def evaluate(db, data, retrieve):
             "recall_at_5":mean(r["recall_at_5"] for r in positive) if positive else None,
             "mrr_at_5":mean(r["reciprocal_rank"] for r in positive) if positive else None,
             "no_match_accuracy":mean(r["correct_no_match"] for r in negative) if negative else None}}
-    return {"title":"Labeled retrieval evaluation","evaluation_version":"1.0","case_count":len(cases),
+    return {"title":"Labeled retrieval evaluation","evaluation_version":"1.1","case_count":len(cases),
             "evidence_count":db.execute("SELECT COUNT(*) FROM evidence").fetchone()[0],
             "evidence_ids":sorted(set().union(*(ids for _,ids in normalized))),
             "modes":output,"limitations":"Caller-supplied relevance labels; not independent validation or model factuality assessment. Precision uses a fixed denominator of five. Empty label sets are evaluated separately."}
