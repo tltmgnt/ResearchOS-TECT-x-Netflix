@@ -76,3 +76,7 @@ ranking.py computes BM25 over the eligible active evidence rows of the selected 
 ## v1.6 experimentation
 
 experimentation.py registers immutable API ab_plan records, validates final aggregate counts against the registered horizon, and saves one ab_analysis per plan inside a write transaction. It conditionally computes binary outcome statistics and records separate significance and practical threshold indicators. Overview counters and graph links expose plans and analyses. No user-level data collection, assignment, rollout or external model call is implemented.
+
+## v1.7 strategy portfolio
+
+strategy.py uses existing workspace records for strategic_objective, kpi_observation, strategic_initiative and initiative_review. Date-key uniqueness for observations and one review per initiative are serialized with write transactions. Portfolio projection chooses the latest measurement date, ranks subjective rubric scores and bounds returned lists to 100 each. Existing graph edges expose objective and related-record associations. No cross-workspace aggregation, automatic approval or external calls.

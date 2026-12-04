@@ -76,7 +76,7 @@ def push(destination,token,payload,kind="batch",confirm=False):
         return parsed
     caps=request("/api/capabilities")
     exchange=caps.get("exchange")
-    if (caps.get("api_version") not in ("1.1","1.2","1.3","1.4","1.5","1.6") or caps.get("role")!="connector"
+    if (caps.get("api_version") not in ("1.1","1.2","1.3","1.4","1.5","1.6","1.7") or caps.get("role")!="connector"
             or not isinstance(exchange,dict) or exchange.get("push_client_supported") is not True
             or exchange.get("import_allowed") is not True):
         raise ValueError("Destination does not advertise compatible scoped connector access")

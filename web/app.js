@@ -67,11 +67,12 @@ async function loadGraph() {
 byId("graph-refresh").onclick=()=>run(loadGraph);
 byId("graph-focus").onchange=renderGraph;
 async function refresh() {
-  const [data, overview, runs, me] = await Promise.all([api("state"), api("overview"), api("workflows"), api("me")]);
+  const [data, overview, runs, me, portfolio] = await Promise.all([api("state"), api("overview"), api("workflows"), api("me"), api("portfolio")]);
+  renderPortfolio(portfolio);
   byId("identity").textContent="Workspace: "+me.workspace+" · Principal: "+me.name+" · "+me.role;
   const metrics = byId("metrics");
   metrics.replaceChildren();
-  for (const key of ["evidence","briefs","experiments","decisions","workflows","reviews","evaluations","pilot_plans","pilot_assessments","grounded_drafts","claim_reviews","lifecycle_events","ab_plans","ab_analyses","audit_events"]) {
+  for (const key of ["evidence","briefs","experiments","decisions","workflows","reviews","evaluations","pilot_plans","pilot_assessments","grounded_drafts","claim_reviews","lifecycle_events","ab_plans","ab_analyses","strategic_objectives","kpi_observations","strategic_initiatives","initiative_reviews","audit_events"]) {
     const tile=document.createElement("div");
     const count=document.createElement("strong");
     count.textContent=overview.counts[key];
@@ -227,7 +228,7 @@ byId("lifecycle-refresh").onclick=()=>run(async()=>{
 byId("token").addEventListener("input",()=>{
   credentialEpoch++;
   currentGraph=null;
-  for (const id of ["identity","metrics","decisions-summary","workflows","inventory","grounded-records","ab-records","pilot-records","evaluation-summary","records","audit","result","source-result","service-metrics","lifecycle-report","graph-summary","graph-links"]) {
+  for (const id of ["identity","metrics","portfolio-view","decisions-summary","workflows","inventory","grounded-records","ab-records","pilot-records","evaluation-summary","records","audit","result","source-result","service-metrics","lifecycle-report","graph-summary","graph-links"]) {
     byId(id).replaceChildren();
   }
   byId("graph-focus").replaceChildren(new Option("Choose a node",""));
@@ -236,6 +237,21 @@ byId("token").addEventListener("input",()=>{
 });
 
 for (const [id,path] of [["ab-plan","ab-plans"],["ab-analysis","ab-analyses"]]) {
+  byId(id).addEventListener("submit",event=>{
+    event.preventDefault();
+    const raw=new FormData(event.currentTarget).get("payload");
+    run(()=>submit(path,JSON.parse(raw)));
+  });
+}
+
+function renderPortfolio(p) {
+  show("portfolio-view",[{summary:p.counts,limitations:p.limitations},...p.objectives,...p.initiatives],r=>
+    r.summary?"Portfolio totals":r.latest_observation!==undefined?
+      "#"+r.id+" · "+r.title+" · "+r.target_status:
+      "#"+r.id+" · "+r.title+" · Score "+r.score+"/100 · "+(r.review?.outcome||r.status));
+}
+byId("portfolio-refresh").onclick=()=>run(async()=>renderPortfolio(await api("portfolio")));
+for (const [id,path] of [["strategy-objective","strategic-objectives"],["strategy-observation","kpi-observations"],["strategy-initiative","strategic-initiatives"],["strategy-review","initiative-reviews"]]) {
   byId(id).addEventListener("submit",event=>{
     event.preventDefault();
     const raw=new FormData(event.currentTarget).get("payload");

@@ -12,12 +12,12 @@ class Principal:
 
 ACTOR = ContextVar("actor",default="local-system")
 ROLES = {"admin","researcher","reviewer","viewer","connector"}
-READ_ROUTES = {"/api/state","/api/overview","/api/graph","/api/workflows","/api/me","/api/capabilities"}
+READ_ROUTES = {"/api/state","/api/overview","/api/graph","/api/workflows","/api/me","/api/capabilities","/api/portfolio"}
 WRITE_ROUTES = {
     "viewer": {"/api/search"},
     "connector": {"/api/import","/api/exchange/import"},
-    "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows","/api/evaluations","/api/exchange/export","/api/exchange/import","/api/pilot-plans","/api/grounded-drafts","/api/ab-plans","/api/ab-analyses"},
-    "reviewer": {"/api/search","/api/decisions","/api/workflow-reviews","/api/pilot-assessments","/api/claim-reviews"},
+    "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows","/api/evaluations","/api/exchange/export","/api/exchange/import","/api/pilot-plans","/api/grounded-drafts","/api/ab-plans","/api/ab-analyses","/api/strategic-objectives","/api/kpi-observations","/api/strategic-initiatives"},
+    "reviewer": {"/api/search","/api/decisions","/api/workflow-reviews","/api/pilot-assessments","/api/claim-reviews","/api/initiative-reviews"},
 }
 ADMIN_ROUTES = set.union(*WRITE_ROUTES.values()) | {"/api/demo","/api/lifecycle"}
 

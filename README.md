@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v1.7 — executive strategy portfolio
+
+Register evidence-linked objectives and KPI targets, dated observations, and proposed research initiatives with transparent weighted ratings. A separate named reviewer records research prioritization, deferral or rejection. The workspace-scoped portfolio shows current target progress and ranked initiatives; it does not authorize allocation or product rollout. See [strategy portfolio](docs/strategy.md).
+
 ## v1.6 — fixed-horizon binary experimentation
 
 Register a hypothesis, direction, metric, sample sizes, alpha and minimum practical effect before recording a single final analysis. The offline engine reports absolute and relative differences, a conditional Newcombe confidence interval and a pooled two-sided proportion z test when design attestations and expected counts permit. It separates statistical signals from practical effect thresholds; no rollout decision is made. See [experiment methodology](docs/experimentation.md). Existing descriptive experiment records are unchanged.
@@ -134,6 +138,11 @@ All API endpoints require Authorization: Bearer TOKEN except GET /health and GET
 | POST | /api/experiments | Persist experiment observations |
 | POST | /api/ab-plans | Register fixed-horizon binary hypothesis |
 | POST | /api/ab-analyses | Analyze final aggregate binary counts |
+| POST | /api/strategic-objectives | Register strategic KPI objective |
+| POST | /api/kpi-observations | Record dated KPI measurement |
+| POST | /api/strategic-initiatives | Record evidence-linked rated initiative |
+| POST | /api/initiative-reviews | Record independent research prioritization |
+| GET | /api/portfolio | Workspace strategy portfolio |
 | POST | /api/decisions | Persist human decision |
 
 ## Pilot scope

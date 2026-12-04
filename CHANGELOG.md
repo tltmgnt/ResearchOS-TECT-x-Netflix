@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7 — executive strategy portfolio
+- Evidence-linked objectives, dated KPI measurements and weighted research initiative scores.
+- Separate reviewer decisions, workspace portfolio endpoint, dashboard and provenance edges.
+- Regression tests for role controls, date ordering, measurement selection and review.
+
 ## 1.6 — binary experimentation intelligence
 - Fixed-horizon hypothesis registration and one final aggregate analysis per plan.
 - Conditional Newcombe difference intervals and pooled two-proportion tests, with practical effect criteria.

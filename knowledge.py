@@ -56,6 +56,22 @@ def graph(db, limit=100):
             parent="record:"+str(json.loads(row["payload"])["plan_id"])
             if parent in nodes:
                 edge("record:"+str(row["id"]),"analyzes",parent)
+    for row in records:
+        payload=json.loads(row["payload"])
+        key="record:"+str(row["id"])
+        if row["kind"] in ("kpi_observation","strategic_initiative"):
+            parent="record:"+str(payload["objective_id"])
+            if parent in nodes:
+                edge(key,"measures" if row["kind"]=="kpi_observation" else "aligns_to",parent)
+        if row["kind"]=="strategic_initiative":
+            for ref in payload["related_records"]:
+                parent="record:"+str(ref["id"])
+                if parent in nodes:
+                    edge(key,"references_record",parent)
+        if row["kind"]=="initiative_review":
+            parent="record:"+str(payload["initiative_id"])
+            if parent in nodes:
+                edge(key,"reviews",parent)
     for i,row in sorted(evidence_rows.items()):
         key = "evidence:"+str(i)
         node(key,"evidence",row["title"],evidence_id=i)

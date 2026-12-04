@@ -435,6 +435,53 @@ class HTTPTest(unittest.TestCase):
         self.assertIsNone(a["practical_threshold_supported"])
         self.assertEqual(a["statistical_signal"],"inference_unavailable")
 
+    def test_strategy_portfolio(self):
+        self.call("/api/demo",{})
+        objective={"title":"Fictional discovery","description":"Improve discovery","metric":"Completion","unit":"fraction",
+                   "direction":"higher","baseline":0.3,"target":0.4,"baseline_on":"2000-01-01","target_on":"2099-01-01","evidence_ids":[1]}
+        self.assertEqual(self.call("/api/strategic-objectives",objective,token=self.viewer)[0],403)
+        self.assertEqual(self.call("/api/strategic-objectives",{**objective,"target":0.2})[0],400)
+        status,o=self.call("/api/strategic-objectives",objective,token=self.researcher)
+        self.assertEqual(status,200)
+        obs={"objective_id":o["id"],"observed_on":"2000-01-03","value":0.35,"method":"Fictional aggregate","evidence_ids":[2]}
+        self.assertEqual(self.call("/api/kpi-observations",obs,token=self.researcher)[0],200)
+        self.assertEqual(self.call("/api/kpi-observations",obs)[0],400)
+        self.assertEqual(self.call("/api/kpi-observations",{**obs,"observed_on":"2000-01-02","value":0.31})[0],200)
+        self.assertEqual(self.call("/api/kpi-observations",{**obs,"observed_on":"2099-01-01"})[0],400)
+        _,brief=self.call("/api/briefs",{"question":"discovery"})
+        initiative={"objective_id":o["id"],"title":"Filters","hypothesis":"Improve discovery",
+                    "ratings":{"alignment":5,"impact":4,"evidence_strength":3,"feasibility":4},
+                    "rationale":"Synthetic rubric","record_ids":[brief["id"]],"evidence_ids":[1]}
+        self.assertEqual(self.call("/api/strategic-initiatives",{**initiative,"record_ids":[999]})[0],400)
+        status,i=self.call("/api/strategic-initiatives",initiative,token=self.researcher)
+        self.assertEqual(status,200)
+        self.assertEqual(i["score"],81)
+        review={"initiative_id":i["id"],"outcome":"prioritize_for_research","rationale":"Synthetic review"}
+        self.assertEqual(self.call("/api/initiative-reviews",review,token=self.researcher)[0],403)
+        self.assertEqual(self.call("/api/initiative-reviews",review,token=self.reviewer)[0],200)
+        self.assertEqual(self.call("/api/initiative-reviews",review,token=self.reviewer)[0],400)
+        _,p=self.call("/api/portfolio",token=self.viewer)
+        self.assertEqual(p["counts"]["reviewed"],1)
+        self.assertAlmostEqual(p["objectives"][0]["latest_observation"]["progress_fraction"],0.5)
+        self.assertEqual(p["objectives"][0]["target_status"],"in_progress")
+        self.assertEqual(p["initiatives"][0]["review"]["outcome"],"prioritize_for_research")
+        self.assertIn({"source":"record:"+str(i["id"]),"relation":"aligns_to","target":"record:"+str(o["id"])},self.call("/api/graph")[1]["edges"])
+        counts=self.call("/api/overview")[1]["counts"]
+        self.assertEqual((counts["strategic_objectives"],counts["kpi_observations"],counts["strategic_initiatives"],counts["initiative_reviews"]),(1,2,1,1))
+
+    def test_strategy_distinct_reviewer_and_lower_target(self):
+        self.call("/api/demo",{})
+        _,o=self.call("/api/strategic-objectives",{"title":"Errors","description":"Reduce errors","metric":"Errors","unit":"fraction",
+            "direction":"lower","baseline":0.1,"target":0.05,"baseline_on":"2000-01-01","target_on":"2000-01-02","evidence_ids":[1]})
+        _,obs=self.call("/api/kpi-observations",{"objective_id":o["id"],"observed_on":"2000-01-03","value":0.04,"method":"Synthetic","evidence_ids":[2]})
+        self.assertTrue(obs["target_met"])
+        self.assertGreater(obs["progress_fraction"],1)
+        _,b=self.call("/api/briefs",{"question":"discovery"})
+        _,i=self.call("/api/strategic-initiatives",{"objective_id":o["id"],"title":"Research","hypothesis":"Explore",
+            "ratings":{"alignment":1,"impact":1,"evidence_strength":1,"feasibility":1},"rationale":"Synthetic","record_ids":[b["id"]],"evidence_ids":[1]})
+        self.assertEqual(self.call("/api/initiative-reviews",{"initiative_id":i["id"],"outcome":"defer","rationale":"Review"})[0],400)
+        self.assertEqual(self.call("/api/portfolio")[1]["objectives"][0]["target_status"],"target_met")
+
     def test_external_eligible_only(self):
         self.call("/api/demo",{})
         _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})
