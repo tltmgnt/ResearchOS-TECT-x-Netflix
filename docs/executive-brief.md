@@ -29,3 +29,7 @@ Begin with fictional data and a matched set of research tasks. Agree on baseline
 Before using real data: obtain documented owner approval, privacy/security/legal review, data classification, retention rules, approved identity and integration contracts, and an isolated environment. Before any operational rollout: independent quality and security assessment, recovery targets, monitoring, and explicit business and operational sign-off.
 
 Potential discussion participants are product and technology leadership, consumer research, data and insights, experimentation, security, privacy and legal. No participation is confirmed. A sandbox recommendation is not deployment approval.
+
+## v2.0 candidate capabilities
+
+The reference candidate additionally demonstrates indexed hybrid retrieval, bounded structured model drafting with claim-level review, local multi-workspace routing, lifecycle restrictions, scoped evidence push, fixed-horizon aggregate binary analysis and an evidence-linked strategic KPI portfolio. The integrated validation is synthetic and offline; it does not measure Netflix results or establish production readiness. See [proposed engagement package](engagement.md).

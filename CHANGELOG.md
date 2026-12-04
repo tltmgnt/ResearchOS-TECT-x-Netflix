@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0 — integrated reference candidate
+- Full synthetic HTTP workflow including grounded claim review, indexed retrieval, statistical experimentation, KPI portfolio, same-server workspace isolation, scoped connector exchange and lifecycle recovery.
+- Offline provider guard, machine-readable validation and benchmark artifacts in CI.
+- Executive engagement package and staged acceptance/rollout governance.
+
 ## 1.9 — local security hardening
 - Strict JSON and HTTP framing, principal request budgets, consistent defensive headers.
 - Shared bounded external-model transport and adversarial tests.

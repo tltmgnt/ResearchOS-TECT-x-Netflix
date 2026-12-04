@@ -43,3 +43,7 @@ Search postings duplicate normalized evidence terms and are sensitive workspace 
 ## v1.9 local hardening
 
 Strict JSON parsing is shared by HTTP writes, connector input and provider response parsing. Ambiguous framing and duplicate critical headers are rejected; responses close connections and include defensive headers. Authenticated requests consume a fixed process-local budget of 120 requests per minute with burst 120 per workspace/principal. Budgets reset on restart, do not cover invalid credentials, public probes or pre-auth framing failures, and are not a distributed or comprehensive DoS control. Both model paths now use the same bounded certificate-validated fixed-endpoint transport without redirects or environment proxies. No live provider validation or independent penetration test has occurred. See docs/security-acceptance.md for controls and residual risk. Earlier descriptions of all roles having read access predate the connector role, and single-workspace descriptions predate v1.4; the current scoped rules apply.
+
+## v2.0 candidate scope
+
+Expanded integration validation explicitly forbids calls to the optional model provider and exercises only synthetic local data. CI artifacts contain synthetic check results and timings; never use real data for this workflow. Successful local checks do not establish actual enterprise security, privacy compliance, third-party authorization or independent risk acceptance. No production deployment is configured.

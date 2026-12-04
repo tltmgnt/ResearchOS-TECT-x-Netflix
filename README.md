@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v2.0 — integrated reference platform candidate
+
+The integrated synthetic validation now exercises all major feature families: scoped identity, indexed retrieval, evidence grounding, human review, experimentation, executive portfolio, pilot acceptance, namespace-scoped connector exchange, lifecycle controls, metrics and recovery. CI preserves synthetic validation and benchmark reports. Review the exact commit's CI result before declaring the candidate verified. See [candidate release governance](docs/release.md), [executive brief](docs/executive-brief.md) and [engagement package](docs/engagement.md). This is not an enterprise-certified or deployed platform.
+
 ## v1.9 — security hardening and acceptance gates
 
 Strict UTF-8 JSON parsing rejects duplicate members, invalid Unicode, nonfinite values and excessive nesting. HTTP framing rejects duplicate critical headers and unsupported encodings. Authenticated principals have workspace-scoped request budgets. Both optional model paths share fixed-endpoint, certificate-validated bounded transport without redirects or environment proxies. Adversarial regression tests and a threat model document remaining risks. See [security acceptance](docs/security-acceptance.md). No production certification is claimed.

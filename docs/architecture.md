@@ -88,3 +88,7 @@ search_index.py stores token frequencies, legacy title/body weights, concept pos
 ## v1.9 security controls
 
 security_controls.py validates JSON and request framing and maintains a bounded process-local token bucket per configured workspace/principal. model_gateway.py is the shared external completion transport for free-text and structured drafts; it uses a fixed HTTPS origin, certificate validation, no redirects/proxies and bounded reads. Claim-level validation remains separate. See security-acceptance.md for threat model and limitations.
+
+## v2.0 candidate integration
+
+The existing runtime, workspace schemas and security boundaries are retained. validate_release.py now uses real loopback HTTP calls including a namespace-scoped connector into a second database on the same server, a provider guard, grounded claims, registered binary analysis, KPI portfolio and lifecycle policy. The verified snapshot is restored into a fresh path and inspected for persisted portfolio, index and policy. CI stores synthetic JSON reports for traceability; see release.md.

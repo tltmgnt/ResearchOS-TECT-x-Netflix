@@ -1,4 +1,4 @@
-# Reference platform v1.0 | Release checklist
+# Reference platform v2.0 candidate | Release checklist
 
 ## Reproduce
 
@@ -35,3 +35,9 @@ The project is a reference implementation for synthetic and explicitly authorize
 ## v1.9 additional acceptance checks
 
 Run the full regression suite including strict JSON, request framing, principal budgets, role authorization and mocked provider transport tests; also run the synthetic index benchmark. Document results against the exact candidate commit. See [security acceptance](security-acceptance.md) for residual risks. These checks do not substitute for independent review or production sign-off.
+
+## v2.0 candidate evidence and staged release
+
+The integrated script now validates scoped connector ingestion on a second workspace in the same process, hybrid ranking and rebuild, claim review, fixed-horizon binary analysis, strategic KPI portfolio and lifecycle restrictions, with restored index, portfolio and policy checks. The optional model transport is explicitly blocked. CI publishes integrated.json and benchmark.json as synthetic artifacts for 14 days, keyed to the commit. A report passing is not equivalent to the whole CI run passing; check every job and the exact commit. No formal release tag, published container, independent security sign-off, or authorized Netflix deployment is implied by the candidate version.
+
+Gates: (1) verified exact-commit CI and reviewed documentation for reference candidate; (2) authorized sponsor and agreed synthetic pilot criteria; (3) separate privacy/security/legal and technical approvals before authorized data; (4) production controls and independent validation before operational use. No progression beyond the reference gate occurs automatically. Use a private environment and a verified snapshot for any upgrade; stop the service before swapping a restored database. See engagement.md.

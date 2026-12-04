@@ -14,7 +14,7 @@ Prepare a fictional or otherwise explicitly authorized JSON file using the batch
 
     python connector_client.py --destination http://127.0.0.1:8080 --file /path/to/authorized-batch.json --confirm-authorized-transfer
 
-For a versioned exchange envelope, add --kind exchange. The source_system must match the connector principal name. The client supports API v1.1 through v1.9 and checks supported role, namespace and envelope format before submission. It prints only a success status and number of newly created records. Replay of unchanged batches is idempotent; changed content under an existing external ID is rejected.
+For a versioned exchange envelope, add --kind exchange. The source_system must match the connector principal name. The client supports API v1.1 through v2.0 and checks supported role, namespace and envelope format before submission. It prints only a success status and number of newly created records. Replay of unchanged batches is idempotent; changed content under an existing external ID is rejected.
 
 The client supports certificate-validated HTTPS for separately authorized endpoints, and plain HTTP only on literal loopback. It rejects URL credentials, non-origin URLs, redirects and environment proxies. No automatic retries; if a request fails after submission, inspect destination records before retrying. The reference HTTP server is not suitable for internet exposure, and no remote TLS endpoint has been deployed.
 
