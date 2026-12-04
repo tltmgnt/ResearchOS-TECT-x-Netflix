@@ -28,7 +28,19 @@ function show(id, rows, title) {
   if (!rows.length) target.textContent = "No records yet.";
 }
 async function refresh() {
-  const data = await api("state");
+  const [data, overview] = await Promise.all([api("state"), api("overview")]);
+  const metrics = byId("metrics");
+  metrics.replaceChildren();
+  for (const key of ["evidence","briefs","experiments","decisions","audit_events"]) {
+    const tile=document.createElement("div");
+    const count=document.createElement("strong");
+    count.textContent=overview.counts[key];
+    const label=document.createElement("span");
+    label.textContent=key.replaceAll("_"," ");
+    tile.append(count,label);
+    metrics.append(tile);
+  }
+  byId("decisions-summary").textContent=Object.entries(overview.decision_status).map(([key,value])=>key+": "+value).join(" · ");
   show("inventory", data.evidence, r => "#" + r.id + " · " + r.title);
   show("records", data.records, r => "#" + r.id + " · " + r.kind + " · " + (r.payload.title || r.payload.name || r.payload.question));
   show("audit", data.audit, r => r.created + " · " + r.action + " · #" + r.target);
@@ -42,6 +54,24 @@ async function submit(path, data) {
   byId("result").textContent = JSON.stringify(result, null, 2);
   await refresh();
 }
+byId("export").onclick = () => run(async () => {
+  const data=await api("overview");
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="researchos-overview.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+byId("inspect").addEventListener("submit", event => {
+  event.preventDefault();
+  const id=new FormData(event.currentTarget).get("id");
+  if (!/^[1-9][0-9]{0,17}$/.test(id)) { status("Invalid evidence ID"); return; }
+  byId("source-result").textContent="";
+  run(async()=>{byId("source-result").textContent=JSON.stringify(await api("evidence/"+id),null,2);});
+});
 byId("refresh").onclick = () => run(refresh);
 byId("demo").onclick = () => run(() => submit("demo", {}));
 for (const id of ["evidence", "research", "experiment", "decision"]) {

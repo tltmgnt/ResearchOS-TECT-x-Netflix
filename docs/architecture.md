@@ -16,3 +16,7 @@ IDs must exist in the current database. Responses are JSON. State returns the mo
 ## Integration boundaries
 
 Potential adapters for research repositories, experimentation platforms and product telemetry are conceptual only. No Netflix API is assumed. Before integrating, require approved API contracts, scoped service identities, privacy review, schema mappings, provenance and retention policies, and a sandbox environment. Do not scrape or bypass access controls.
+
+## Executive overview (v0.2)
+
+GET /api/overview computes counts across all local records and status counts across decisions, plus the latest ten records. GET /api/evidence/{id} retrieves the stored source text by positive ID. Both require bearer authorization. The UI can export the overview as JSON; the export is not a complete backup or independently verified executive report. Search removes a small English stop-word set and remains lexical, not semantic. Synthetic fixtures test known retrieval behavior.

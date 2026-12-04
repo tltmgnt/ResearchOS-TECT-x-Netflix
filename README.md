@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v0.2 — executive visibility and retrieval quality
+
+The overview displays workspace-wide record counts, decision status totals and an export of the ten most recent records. Inspect original evidence by ID. Exports may contain sensitive data; keep them local and protected. Search ignores common English stop words. Fixture tests check exact retrieval and no-match behavior; they do not establish real-world retrieval quality.
+
 ## Workflow
 
 1. Ingest a source title, provenance and text; explicit permission to transmit externally defaults to false.
@@ -47,6 +51,8 @@ All endpoints except GET /health require Authorization: Bearer TOKEN. POST requi
 |---|---|---|
 | GET | /health | Service liveness |
 | GET | /api/state | Records and audit |
+| GET | /api/overview | Workspace totals and recent records |
+| GET | /api/evidence/{id} | Original evidence content |
 | POST | /api/demo | Load fictional records once |
 | POST | /api/evidence | Ingest evidence |
 | POST | /api/search | Retrieve evidence |

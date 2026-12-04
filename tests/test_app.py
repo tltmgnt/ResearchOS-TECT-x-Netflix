@@ -73,6 +73,31 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(self.call("/api/evidence",{"title":"a"},auth=False)[0],401)
         self.assertEqual(self.call("/api/unknown",{})[0],404)
 
+    def test_overview_and_evidence_read(self):
+        self.assertEqual(self.call("/api/overview",auth=False)[0],401)
+        self.call("/api/demo",{})
+        self.assertEqual(self.call("/api/evidence/1",auth=False)[0],401)
+        self.assertEqual(self.call("/api/evidence/999")[0],404)
+        self.assertIn("body",self.call("/api/evidence/1")[1])
+        self.call("/api/briefs",{"question":"discovery"})
+        self.call("/api/decisions",{"title":"Review","reviewer":"Demo","rationale":"Review first","status":"proposed","evidence_ids":[1]})
+        status,summary=self.call("/api/overview")
+        self.assertEqual(status,200)
+        self.assertEqual(summary["counts"]["evidence"],3)
+        self.assertEqual(summary["counts"]["briefs"],1)
+        self.assertEqual(summary["counts"]["decisions"],1)
+        self.assertEqual(summary["decision_status"]["proposed"],1)
+        self.assertEqual(len(summary["recent_records"]),2)
+
+    def test_retrieval_fixture(self):
+        self.call("/api/demo",{})
+        fixtures=[("discovery",[1,2]),("buffering",[3]),("zzzz-no-match",[]),("the and of",[])]
+        for question,expected in fixtures:
+            with self.subTest(question=question):
+                status,result=self.call("/api/search",{"question":question})
+                self.assertEqual(status,200)
+                self.assertEqual([hit["id"] for hit in result["results"]],expected)
+
     def test_external_eligible_only(self):
         self.call("/api/demo",{})
         _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})

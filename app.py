@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 128 * 1024
+STOP_WORDS = frozenset("a an and are as at be by for from how in is it of on or that the to was were what when where which who with no not".split())
 DEMO = [
     ("Fictional discovery interview", "synthetic://interviews/1",
      "Discovery participants reported difficulty finding relevant titles. Some preferred clearer genre filters."),
@@ -63,7 +64,7 @@ def evidence(db, data):
     return {"id":cur.lastrowid}
 
 def terms(text):
-    return set(re.findall(r"[a-z0-9]+", text.lower()))
+    return set(re.findall(r"[a-z0-9]+", text.lower())) - STOP_WORDS
 
 def retrieve(db, question, shareable_only=False):
     query = terms(question)
@@ -177,6 +178,25 @@ def state(db):
             "records":[dict(id=r["id"],kind=r["kind"],created=r["created"],payload=json.loads(r["payload"])) for r in db.execute("SELECT * FROM records ORDER BY id DESC LIMIT 100")],
             "audit":[dict(r) for r in db.execute("SELECT * FROM audit ORDER BY id DESC LIMIT 100")]}
 
+def overview(db):
+    counts = {"evidence": db.execute("SELECT COUNT(*) FROM evidence").fetchone()[0],
+              "shareable_evidence": db.execute("SELECT COUNT(*) FROM evidence WHERE shareable=1").fetchone()[0],
+              "briefs": 0, "experiments": 0, "decisions": 0, "audit_events": db.execute("SELECT COUNT(*) FROM audit").fetchone()[0]}
+    statuses = dict.fromkeys(("proposed","approved","rejected"),0)
+    for row in db.execute("SELECT kind,payload FROM records"):
+        kind = row["kind"]
+        if kind in ("brief","experiment","decision"):
+            counts[kind+"s"] += 1
+        if kind == "decision":
+            status = json.loads(row["payload"]).get("status")
+            if status in statuses:
+                statuses[status] += 1
+    recent = [dict(id=r["id"],kind=r["kind"],created=r["created"],payload=json.loads(r["payload"]))
+              for r in db.execute("SELECT * FROM records ORDER BY id DESC LIMIT 10")]
+    return {"schema_version": "1.0", "generated_at":now(), "counts":counts,
+            "decision_status":statuses, "recent_records":recent,
+            "limitations":"Counts reflect local workspace records, not business outcomes. Reviewer identities are self-reported. Recent records may contain confidential content."}
+
 def handler(path, token):
     class Handler(BaseHTTPRequestHandler):
         def send(self,status,body,content_type="application/json; charset=utf-8"):
@@ -186,6 +206,7 @@ def handler(path, token):
             self.send_header("Content-Length",str(len(raw)))
             self.send_header("Cache-Control","no-store")
             self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("Referrer-Policy","no-referrer")
             self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'")
             self.end_headers()
             self.wfile.write(raw)
@@ -204,9 +225,15 @@ def handler(path, token):
                 return self.send(200,(ROOT/"web"/name).read_bytes(),typ+"; charset=utf-8")
             if not self.authorized():
                 return
-            if self.path=="/api/state":
+            if self.path in ("/api/state","/api/overview"):
                 with closing(connect(path)) as db:
-                    return self.send(200,state(db))
+                    db.execute("BEGIN")
+                    return self.send(200,state(db) if self.path=="/api/state" else overview(db))
+            match=re.fullmatch(r"/api/evidence/([1-9][0-9]{0,17})",self.path)
+            if match:
+                with closing(connect(path)) as db:
+                    row=db.execute("SELECT * FROM evidence WHERE id=?",(int(match.group(1)),)).fetchone()
+                    return self.send(200,dict(row)) if row else self.send(404,{"error":"Evidence not found"})
             self.send(404,{"error":"Unknown endpoint"})
         def do_POST(self):
             if not self.authorized():
@@ -217,7 +244,7 @@ def handler(path, token):
                 length=int(self.headers.get("Content-Length","0"))
                 if not 0<length<=MAX_BODY:
                     return self.send(413,{"error":"Invalid request size"})
-                data=json.loads(self.rfile.read(length))
+                data=json.loads(self.rfile.read(length), parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Non-finite JSON number")))
                 if not isinstance(data,dict):
                     raise ValueError("JSON object required")
                 with closing(connect(path)) as db, db:
