@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v0.5 — named principals, role permissions and import adapter
+
+Optional named bearer identities support administrator, researcher, reviewer and viewer roles. Write audit events include the authenticated principal; pre-existing events are labeled legacy-unknown. The offline JSON batch adapter validates and deduplicates authorized evidence exports atomically. Imported data is non-shareable. See [identity and adapters](docs/identity.md). All roles can read the single workspace; this is not SSO or tenant isolation.
+
 ## v0.4 — research orchestration and human review
 
 Run a four-role local research pipeline from the dashboard. Each run stores a versioned evidence packet with source excerpts, SHA-256 hashes, limitations and suggested review steps. A missing-evidence run is blocked. Record one human review per run; acceptance is for analysis only, not a business decision. See [orchestration](docs/orchestration.md). The roles are deterministic functions, not autonomous LLM agents.
@@ -53,12 +57,14 @@ The optional model mode is disabled by default. To enable it, set RESEARCHOS_ENA
 
 ## HTTP API
 
-All endpoints except GET /health require Authorization: Bearer TOKEN. POST requires application/json. See [API and architecture](docs/architecture.md).
+All API endpoints require Authorization: Bearer TOKEN except GET /health; static dashboard assets are public. Role permissions apply to API operations. POST requires application/json. See [API and architecture](docs/architecture.md).
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | /health | Service liveness |
 | GET | /api/state | Records and audit |
+| GET | /api/me | Current authenticated principal |
+| POST | /api/import | Atomic offline evidence batch import |
 | GET | /api/overview | Workspace totals and recent records |
 | GET | /api/graph | Recent knowledge graph and evidence links |
 | GET | /api/workflows | Recent workflow runs and reviews |

@@ -63,7 +63,8 @@ async function loadGraph() {
 byId("graph-refresh").onclick=()=>run(loadGraph);
 byId("graph-focus").onchange=renderGraph;
 async function refresh() {
-  const [data, overview, runs] = await Promise.all([api("state"), api("overview"), api("workflows")]);
+  const [data, overview, runs, me] = await Promise.all([api("state"), api("overview"), api("workflows"), api("me")]);
+  byId("identity").textContent="Principal: "+me.name+" · "+me.role;
   const metrics = byId("metrics");
   metrics.replaceChildren();
   for (const key of ["evidence","briefs","experiments","decisions","workflows","reviews","audit_events"]) {
@@ -79,7 +80,7 @@ async function refresh() {
   show("workflows", runs.workflows, r=>"#"+r.id+" · "+(r.review?.outcome || r.packet.status)+" · "+r.packet.question);
   show("inventory", data.evidence, r => "#" + r.id + " · " + r.title);
   show("records", data.records, r => "#" + r.id + " · " + r.kind + " · " + (r.payload.title || r.payload.name || r.payload.question));
-  show("audit", data.audit, r => r.created + " · " + r.action + " · #" + r.target);
+  show("audit", data.audit, r => r.created + " · " + r.actor + " · " + r.action + " · " + r.target);
   if (currentGraph) await loadGraph();
   status("Workspace connected. Showing latest 100 records per section.");
 }
@@ -140,3 +141,9 @@ for (const [id,path] of [["workflow","workflows"],["workflow-review","workflow-r
     run(()=>submit(path,data));
   });
 }
+
+byId("import-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  const raw=new FormData(event.currentTarget).get("batch");
+  run(()=>submit("import",JSON.parse(raw)));
+});

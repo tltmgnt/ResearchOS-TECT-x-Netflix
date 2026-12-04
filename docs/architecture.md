@@ -28,3 +28,7 @@ The optional `retrieval_mode: concept` on search and briefs uses local controlle
 ## v0.4 orchestration
 
 The orchestration.py module composes retrieval, extractive synthesis, rules-based critique and review planning. Workflow records and review records are immutable via the API. A new additive workflow_reviews table links one review per workflow. BEGIN IMMEDIATE serializes review transitions. Existing databases are upgraded by init. Graph review edges connect recent review and workflow nodes when both are in scope. No workflow executes operational actions or writes a decision automatically.
+
+## v0.5 access and adapter layer
+
+identity.py validates configured named principals and enforces method/route and selected payload permissions before dispatch. Context-local actor attribution is added to mutation audit events. adapters.py imports bounded JSON batches using an additive imported_evidence table and a unique source-system/external-ID key. Conflicting content rolls back the entire transaction. Existing databases are upgraded in init. See [identity and adapters](identity.md).

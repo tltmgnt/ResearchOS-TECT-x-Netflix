@@ -16,7 +16,11 @@ class HTTPTest(unittest.TestCase):
         self.path=str(Path(self.tmp.name)/"test.db")
         app.init(self.path)
         self.token="test-token-long-enough-for-tests"
-        self.server=ThreadingHTTPServer(("127.0.0.1",0),app.handler(self.path,self.token))
+        self.researcher="researcher-test-secret-123456"
+        self.reviewer="reviewer-test-secret-12345678"
+        self.viewer="viewer-test-secret-1234567890"
+        named=json.dumps([{"name":"research-a","role":"researcher","token":self.researcher},{"name":"review-a","role":"reviewer","token":self.reviewer},{"name":"view-a","role":"viewer","token":self.viewer}])
+        self.server=ThreadingHTTPServer(("127.0.0.1",0),app.handler(self.path,self.token,named))
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
         self.base="http://127.0.0.1:"+str(self.server.server_port)
@@ -27,10 +31,10 @@ class HTTPTest(unittest.TestCase):
         self.thread.join()
         self.tmp.cleanup()
 
-    def call(self,path,data=None,auth=True):
+    def call(self,path,data=None,auth=True,token=None):
         headers={"Content-Type":"application/json"}
         if auth:
-            headers["Authorization"]="Bearer "+self.token
+            headers["Authorization"]="Bearer "+(token or self.token)
         req=urllib.request.Request(self.base+path, data=None if data is None else json.dumps(data).encode(),headers=headers)
         try:
             with urllib.request.urlopen(req) as res:
@@ -166,6 +170,43 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(self.call("/api/workflows",{"question":"x","external":True})[0],400)
         review["workflow_id"]=999
         self.assertEqual(self.call("/api/workflow-reviews",review)[0],400)
+
+    def test_roles_and_actor(self):
+        self.assertEqual(self.call("/api/me",token=self.viewer)[1],{"name":"view-a","role":"viewer"})
+        self.assertEqual(self.call("/api/demo",{},token=self.viewer)[0],403)
+        self.assertEqual(self.call("/api/state",token="invalid")[0],401)
+        self.assertEqual(self.call("/api/search",{"question":"x"},token=self.viewer)[0],200)
+        payload={"title":"Research","source":"synthetic://r","body":"Discovery note","shareable":True}
+        self.assertEqual(self.call("/api/evidence",payload,token=self.researcher)[0],403)
+        payload["shareable"]=False
+        status,item=self.call("/api/evidence",payload,token=self.researcher)
+        self.assertEqual(status,200)
+        self.assertEqual(self.call("/api/briefs",{"question":"discovery","external":True},token=self.researcher)[0],403)
+        decision={"title":"Review","reviewer":"Display","status":"proposed","rationale":"Review","evidence_ids":[item["id"]]}
+        self.assertEqual(self.call("/api/decisions",decision,token=self.researcher)[0],403)
+        status,result=self.call("/api/decisions",decision,token=self.reviewer)
+        self.assertEqual(status,200)
+        self.assertEqual(result["actor"],"review-a")
+        actors=[event["actor"] for event in self.call("/api/state")[1]["audit"]]
+        self.assertEqual(actors,["review-a","research-a"])
+
+    def test_import_atomic_idempotent(self):
+        item={"external_id":"a1","title":"Fictional","source":"synthetic://a1","body":"Discovery observation"}
+        batch={"source_system":"research_export","items":[item]}
+        self.assertEqual(self.call("/api/import",batch,token=self.viewer)[0],403)
+        status,first=self.call("/api/import",batch,token=self.researcher)
+        self.assertEqual(status,200)
+        self.assertEqual(first["created"],1)
+        status,again=self.call("/api/import",batch,token=self.researcher)
+        self.assertEqual(status,200)
+        self.assertEqual(again["created"],0)
+        self.assertEqual(first["items"][0]["evidence_id"],again["items"][0]["evidence_id"])
+        bad={"source_system":"research_export","items":[{**item,"external_id":"a2"},{**item,"body":"changed"}]}
+        self.assertEqual(self.call("/api/import",bad,token=self.researcher)[0],400)
+        state=self.call("/api/state")[1]
+        self.assertEqual(len(state["evidence"]),1)
+        self.assertEqual(state["evidence"][0]["shareable"],0)
+        self.assertEqual(self.call("/api/import",{"source_system":"research_export","items":[{**item,"external_id":"a3","shareable":True}]})[0],400)
 
     def test_external_eligible_only(self):
         self.call("/api/demo",{})

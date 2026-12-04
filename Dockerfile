@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY app.py knowledge.py orchestration.py ./
+COPY app.py knowledge.py orchestration.py identity.py adapters.py ./
 COPY web ./web
 RUN mkdir /data && chown 65532:65532 /data
 USER 65532:65532

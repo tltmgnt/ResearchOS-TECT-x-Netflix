@@ -1,6 +1,6 @@
 # Security and privacy
 
-This is a local demonstration, not an enterprise deployment. Do not expose the HTTP server to the internet. Use a random bearer secret, protect the SQLite file and use only fictional or explicitly authorized data. The token grants full workspace access; reviewer names are self-reported and not authenticated identities. Audit records are application-level, not tamper-proof.
+This is a local demonstration, not an enterprise deployment. Do not expose the HTTP server to the internet. Use a random bearer secret, protect the SQLite file and use only fictional or explicitly authorized data. The legacy administrator token grants full workspace access. Optional named bearer credentials enforce role-based writes; all roles can read all workspace data. Reviewer display names are self-reported, while new audit events and review/decision records separately capture the authenticated bearer principal. Audit records are application-level, not tamper-proof.
 
 No model requests are made by default. Optional external mode requires deployment configuration, per-record shareability and per-request consent. Questions and eligible source content are transmitted to OpenAI; source permission is a human assertion, not automated policy enforcement. Prompt injection remains possible; never execute model output. No credentials should be entered in evidence or questions.
 
@@ -10,4 +10,6 @@ Overview exports contain recent research and decision payloads. Protect exports 
 
 The authenticated graph exposes evidence titles, record labels and topic associations. Treat them as workspace data. Concept matching runs locally; it does not relax the explicit shareability and consent checks for external model requests.
 
-The v0.4 orchestration pipeline is offline and rejects external mode. Workflow and review data are protected by the existing single bearer token. Review identities are self-reported; a recorded acceptance is not authenticated enterprise approval. Source hashes detect content differences when compared to originals but do not authenticate origin or prove truth.
+The v0.4 orchestration pipeline is offline and rejects external mode. Workflow and review data require an authorized bearer token. Reviewer display names are self-reported; a recorded acceptance is not authenticated enterprise approval. Source hashes detect content differences when compared to originals but do not authenticate origin or prove truth.
+
+Named credentials are deployment-managed secrets; rotate or revoke by updating the configuration and restarting. No SSO, MFA, credential expiration, session revocation, tenant isolation or per-record access exists. All roles can read all records including audit data. Only administrators can grant external shareability or request external briefs; imports cannot grant shareability. Do not place credential JSON in Git or shell history. Imported source strings are inert metadata and never fetched.

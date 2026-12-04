@@ -1,5 +1,4 @@
 """Single-workspace research intelligence reference service (Python stdlib)."""
-import hmac
 import json
 import math
 import os
@@ -12,6 +11,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from knowledge import semantic_score, graph
 from orchestration import research_packet
+from identity import ACTOR, credentials, authenticate, allowed, known_route, constrain
+from adapters import import_batch
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 128 * 1024
@@ -41,11 +42,16 @@ def init(path):
         CREATE TABLE IF NOT EXISTS records(id INTEGER PRIMARY KEY,kind TEXT NOT NULL,payload TEXT NOT NULL,created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY,action TEXT NOT NULL,target TEXT NOT NULL,created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS markers(name TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS imported_evidence(source_system TEXT NOT NULL,external_id TEXT NOT NULL,evidence_id INTEGER NOT NULL UNIQUE REFERENCES evidence(id),digest TEXT NOT NULL,PRIMARY KEY(source_system,external_id));
         CREATE TABLE IF NOT EXISTS workflow_reviews(workflow_id INTEGER PRIMARY KEY REFERENCES records(id),review_id INTEGER NOT NULL UNIQUE REFERENCES records(id));
         """)
+        # Add actor to legacy audit tables without destroying historical rows.
+        db.execute("BEGIN IMMEDIATE")
+        if "actor" not in {row["name"] for row in db.execute("PRAGMA table_info(audit)")}:
+            db.execute("ALTER TABLE audit ADD COLUMN actor TEXT NOT NULL DEFAULT 'legacy-unknown'")
 
 def audit(db, action, target):
-    db.execute("INSERT INTO audit(action,target,created) VALUES(?,?,?)", (action,str(target),now()))
+    db.execute("INSERT INTO audit(action,target,created,actor) VALUES(?,?,?,?)", (action,str(target),now(),ACTOR.get()))
 
 def string(data, key, limit=2000):
     value = data.get(key)
@@ -166,7 +172,7 @@ def workflow_review(db,data):
     if outcome=="accepted_for_analysis" and packet["status"]=="blocked_no_evidence":
         raise ValueError("Cannot accept a packet with no matching evidence")
     review=save(db,"review",{"title":"Review of workflow #"+str(workflow_id),
-        "workflow_id":workflow_id,"reviewer":reviewer,"rationale":rationale,
+        "workflow_id":workflow_id,"reviewer":reviewer,"actor":ACTOR.get(),"rationale":rationale,
         "outcome":outcome,"evidence_ids":packet["evidence_ids"],
         "limitations":"Self-reported human review of research packet only; not operational or business approval."})
     db.execute("INSERT INTO workflow_reviews(workflow_id,review_id) VALUES(?,?)",(workflow_id,review["id"]))
@@ -181,6 +187,10 @@ def workflows(db):
         "review":dict(id=row["review_id"],**json.loads(row["review_payload"])) if row["review_id"] is not None else None} for row in rows]}
 
 def dispatch(db, route, data):
+    if route=="/api/import":
+        result=import_batch(db,data,evidence)
+        audit(db,"import.completed",result["source_system"])
+        return result
     if route=="/api/workflows":
         if flag(data,"external"):
             raise ValueError("Workflow pipeline is local only")
@@ -228,7 +238,7 @@ def dispatch(db, route, data):
         if status not in ("proposed","approved","rejected"):
             raise ValueError("Invalid decision status")
         return save(db,"decision",{"title":string(data,"title",200),"rationale":string(data,"rationale"),
-            "reviewer":string(data,"reviewer",200),"status":status,"evidence_ids":linked_ids(db,data)})
+            "reviewer":string(data,"reviewer",200),"actor":ACTOR.get(),"status":status,"evidence_ids":linked_ids(db,data)})
     raise LookupError("Unknown endpoint")
 
 def state(db):
@@ -255,7 +265,8 @@ def overview(db):
             "decision_status":statuses, "recent_records":recent,
             "limitations":"Counts reflect local workspace records, not business outcomes. Reviewer identities are self-reported. Recent records may contain confidential content."}
 
-def handler(path, token):
+def handler(path, token, named_json=""):
+    entries=credentials(token,named_json)
     class Handler(BaseHTTPRequestHandler):
         def send(self,status,body,content_type="application/json; charset=utf-8"):
             raw=json.dumps(body,allow_nan=False).encode() if not isinstance(body,bytes) else body
@@ -269,9 +280,15 @@ def handler(path, token):
             self.end_headers()
             self.wfile.write(raw)
         def authorized(self):
-            provided=self.headers.get("Authorization","").encode()
-            if not hmac.compare_digest(provided,("Bearer "+token).encode()):
+            self.principal=authenticate(self.headers.get("Authorization",""),entries)
+            if self.principal is None:
                 self.send(401,{"error":"Valid bearer token required"})
+                return False
+            if not known_route(self.command,self.path):
+                self.send(404,{"error":"Unknown endpoint"})
+                return False
+            if not allowed(self.principal,self.command,self.path):
+                self.send(403,{"error":"Role does not permit this operation"})
                 return False
             return True
         def do_GET(self):
@@ -283,6 +300,8 @@ def handler(path, token):
                 return self.send(200,(ROOT/"web"/name).read_bytes(),typ+"; charset=utf-8")
             if not self.authorized():
                 return
+            if self.path=="/api/me":
+                return self.send(200,{"name":self.principal.name,"role":self.principal.role})
             if self.path in ("/api/state","/api/overview","/api/graph","/api/workflows"):
                 with closing(connect(path)) as db:
                     db.execute("BEGIN")
@@ -306,9 +325,16 @@ def handler(path, token):
                 data=json.loads(self.rfile.read(length), parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Non-finite JSON number")))
                 if not isinstance(data,dict):
                     raise ValueError("JSON object required")
-                with closing(connect(path)) as db, db:
-                    result=dispatch(db,self.path,data)
+                data=constrain(self.principal,self.path,data)
+                context=ACTOR.set(self.principal.name)
+                try:
+                    with closing(connect(path)) as db, db:
+                        result=dispatch(db,self.path,data)
+                finally:
+                    ACTOR.reset(context)
                 self.send(200,result)
+            except PermissionError as exc:
+                self.send(403,{"error":str(exc)})
             except LookupError:
                 self.send(404,{"error":"Unknown endpoint"})
             except (ValueError,TypeError,OverflowError) as exc:
@@ -327,7 +353,11 @@ def main():
     init(path)
     host=os.environ.get("RESEARCHOS_HOST","127.0.0.1")
     port=int(os.environ.get("RESEARCHOS_PORT","8080"))
-    server=ThreadingHTTPServer((host,port),handler(path,token))
+    try:
+        request_handler=handler(path,token,os.environ.get("RESEARCHOS_PRINCIPALS",""))
+    except ValueError:
+        raise SystemExit("Invalid local principal configuration; see docs/identity.md") from None
+    server=ThreadingHTTPServer((host,port),request_handler)
     print("ResearchOS listening on "+host+":"+str(port),flush=True)
     try:
         server.serve_forever()
