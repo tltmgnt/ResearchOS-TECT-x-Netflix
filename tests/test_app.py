@@ -208,6 +208,39 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(state["evidence"][0]["shareable"],0)
         self.assertEqual(self.call("/api/import",{"source_system":"research_export","items":[{**item,"external_id":"a3","shareable":True}]})[0],400)
 
+    def test_retrieval_evaluation(self):
+        self.call("/api/demo",{})
+        cases={"cases":[{"question":"findability","relevant_ids":[1,2]},
+                        {"question":"zzzz-no-match","relevant_ids":[]}]}
+        self.assertEqual(self.call("/api/evaluations",cases,token=self.viewer)[0],403)
+        with patch("app.model_draft",side_effect=AssertionError("No external calls")):
+            status,result=self.call("/api/evaluations",cases,token=self.researcher)
+        self.assertEqual(status,200)
+        lexical=result["modes"]["lexical"]["summary"]
+        concept=result["modes"]["concept"]["summary"]
+        self.assertEqual(lexical["recall_at_5"],0)
+        self.assertEqual(concept["recall_at_5"],1)
+        self.assertEqual(concept["precision_at_5"],0.4)
+        self.assertEqual(concept["mrr_at_5"],1)
+        self.assertEqual(concept["no_match_accuracy"],1)
+        self.assertEqual(self.call("/api/evaluations",{"cases":[{"question":"x","relevant_ids":[999]}]})[0],400)
+        self.assertEqual(self.call("/api/overview")[1]["counts"]["evaluations"],1)
+
+    def test_service_metrics(self):
+        self.assertEqual(self.call("/api/metrics",auth=False)[0],401)
+        self.assertEqual(self.call("/api/metrics",token=self.viewer)[0],403)
+        self.call("/api/demo",{})
+        self.call("/api/evidence/1")
+        self.call("/api/evidence/999")
+        self.call("/api/private-unrecognized-value")
+        status,result=self.call("/api/metrics")
+        self.assertEqual(status,200)
+        self.assertGreaterEqual(result["requests"],6)
+        self.assertIn("/api/evidence/{id}",[r["route"] for r in result["series"]])
+        self.assertNotIn("private-unrecognized-value",json.dumps(result))
+        self.assertNotIn("view-a",json.dumps(result))
+        self.assertTrue(all(r["mean_ms"]>=0 for r in result["series"]))
+
     def test_external_eligible_only(self):
         self.call("/api/demo",{})
         _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})

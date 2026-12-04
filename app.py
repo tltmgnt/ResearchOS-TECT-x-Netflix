@@ -13,6 +13,9 @@ from knowledge import semantic_score, graph
 from orchestration import research_packet
 from identity import ACTOR, credentials, authenticate, allowed, known_route, constrain
 from adapters import import_batch
+from evaluation import evaluate
+from observability import Metrics
+from time import monotonic
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 128 * 1024
@@ -187,6 +190,10 @@ def workflows(db):
         "review":dict(id=row["review_id"],**json.loads(row["review_payload"])) if row["review_id"] is not None else None} for row in rows]}
 
 def dispatch(db, route, data):
+    if route=="/api/evaluations":
+        # Snapshot labels, corpus and both rankings in the same transaction.
+        db.execute("BEGIN IMMEDIATE")
+        return save(db,"evaluation",evaluate(db,data,retrieve))
     if route=="/api/import":
         result=import_batch(db,data,evidence)
         audit(db,"import.completed",result["source_system"])
@@ -249,11 +256,11 @@ def state(db):
 def overview(db):
     counts = {"evidence": db.execute("SELECT COUNT(*) FROM evidence").fetchone()[0],
               "shareable_evidence": db.execute("SELECT COUNT(*) FROM evidence WHERE shareable=1").fetchone()[0],
-              "briefs": 0, "experiments": 0, "decisions": 0, "workflows": 0, "reviews": 0, "audit_events": db.execute("SELECT COUNT(*) FROM audit").fetchone()[0]}
+              "briefs": 0, "experiments": 0, "decisions": 0, "workflows": 0, "reviews": 0, "evaluations": 0, "audit_events": db.execute("SELECT COUNT(*) FROM audit").fetchone()[0]}
     statuses = dict.fromkeys(("proposed","approved","rejected"),0)
     for row in db.execute("SELECT kind,payload FROM records"):
         kind = row["kind"]
-        if kind in ("brief","experiment","decision","workflow","review"):
+        if kind in ("brief","experiment","decision","workflow","review","evaluation"):
             counts[kind+"s"] += 1
         if kind == "decision":
             status = json.loads(row["payload"]).get("status")
@@ -267,9 +274,18 @@ def overview(db):
 
 def handler(path, token, named_json=""):
     entries=credentials(token,named_json)
+    metrics=Metrics()
     class Handler(BaseHTTPRequestHandler):
+        def handle_one_request(self):
+            self.request_started=monotonic()
+            super().handle_one_request()
         def send(self,status,body,content_type="application/json; charset=utf-8"):
             raw=json.dumps(body,allow_nan=False).encode() if not isinstance(body,bytes) else body
+            method=self.command if self.command in ("GET","POST") else "other"
+            route=self.path if known_route(method,self.path) or self.path in ("/health","/","/app.js","/style.css") else "other"
+            if re.fullmatch(r"/api/evidence/[1-9][0-9]{0,17}",route):
+                route="/api/evidence/{id}"
+            metrics.record(method,route,status,(monotonic()-self.request_started)*1000)
             self.send_response(status)
             self.send_header("Content-Type",content_type)
             self.send_header("Content-Length",str(len(raw)))
@@ -300,6 +316,8 @@ def handler(path, token, named_json=""):
                 return self.send(200,(ROOT/"web"/name).read_bytes(),typ+"; charset=utf-8")
             if not self.authorized():
                 return
+            if self.path=="/api/metrics":
+                return self.send(200,metrics.snapshot())
             if self.path=="/api/me":
                 return self.send(200,{"name":self.principal.name,"role":self.principal.role})
             if self.path in ("/api/state","/api/overview","/api/graph","/api/workflows"):

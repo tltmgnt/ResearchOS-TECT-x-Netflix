@@ -67,7 +67,7 @@ async function refresh() {
   byId("identity").textContent="Principal: "+me.name+" · "+me.role;
   const metrics = byId("metrics");
   metrics.replaceChildren();
-  for (const key of ["evidence","briefs","experiments","decisions","workflows","reviews","audit_events"]) {
+  for (const key of ["evidence","briefs","experiments","decisions","workflows","reviews","evaluations","audit_events"]) {
     const tile=document.createElement("div");
     const count=document.createElement("strong");
     count.textContent=overview.counts[key];
@@ -79,6 +79,7 @@ async function refresh() {
   byId("decisions-summary").textContent=Object.entries(overview.decision_status).map(([key,value])=>key+": "+value).join(" · ");
   show("workflows", runs.workflows, r=>"#"+r.id+" · "+(r.review?.outcome || r.packet.status)+" · "+r.packet.question);
   show("inventory", data.evidence, r => "#" + r.id + " · " + r.title);
+  show("evaluation-summary",data.records.filter(r=>r.kind==="evaluation").map(r=>({id:r.id,created:r.created,lexical:r.payload.modes.lexical.summary,concept:r.payload.modes.concept.summary})),r=>"#"+r.id+" · "+r.created);
   show("records", data.records, r => "#" + r.id + " · " + r.kind + " · " + (r.payload.title || r.payload.name || r.payload.question));
   show("audit", data.audit, r => r.created + " · " + r.actor + " · " + r.action + " · " + r.target);
   if (currentGraph) await loadGraph();
@@ -146,4 +147,14 @@ byId("import-form").addEventListener("submit",event=>{
   event.preventDefault();
   const raw=new FormData(event.currentTarget).get("batch");
   run(()=>submit("import",JSON.parse(raw)));
+});
+
+byId("evaluation-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  const raw=new FormData(event.currentTarget).get("cases");
+  run(()=>submit("evaluations",{cases:JSON.parse(raw)}));
+});
+byId("metrics-refresh").onclick=()=>run(async()=>{
+  byId("service-metrics").textContent="";
+  byId("service-metrics").textContent=JSON.stringify(await api("metrics"),null,2);
 });

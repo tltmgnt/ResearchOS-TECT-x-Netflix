@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v0.6 — evaluation and service observability
+
+Run offline labeled retrieval comparisons across keyword and concept modes; persist precision@5, recall@5, MRR@5 and no-match accuracy. Administrator-only aggregate service metrics include request counts, response classes and mean/max handling latency. See [evaluation and observability](docs/evaluation.md). No real-world quality or business impact is established by synthetic fixtures.
+
 ## v0.5 — named principals, role permissions and import adapter
 
 Optional named bearer identities support administrator, researcher, reviewer and viewer roles. Write audit events include the authenticated principal; pre-existing events are labeled legacy-unknown. The offline JSON batch adapter validates and deduplicates authorized evidence exports atomically. Imported data is non-shareable. See [identity and adapters](docs/identity.md). All roles can read the single workspace; this is not SSO or tenant isolation.
@@ -64,6 +68,8 @@ All API endpoints require Authorization: Bearer TOKEN except GET /health; static
 | GET | /health | Service liveness |
 | GET | /api/state | Records and audit |
 | GET | /api/me | Current authenticated principal |
+| GET | /api/metrics | Administrator-only process metrics |
+| POST | /api/evaluations | Persist labeled retrieval comparison |
 | POST | /api/import | Atomic offline evidence batch import |
 | GET | /api/overview | Workspace totals and recent records |
 | GET | /api/graph | Recent knowledge graph and evidence links |

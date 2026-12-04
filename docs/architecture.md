@@ -32,3 +32,7 @@ The orchestration.py module composes retrieval, extractive synthesis, rules-base
 ## v0.5 access and adapter layer
 
 identity.py validates configured named principals and enforces method/route and selected payload permissions before dispatch. Context-local actor attribution is added to mutation audit events. adapters.py imports bounded JSON batches using an additive imported_evidence table and a unique source-system/external-ID key. Conflicting content rolls back the entire transaction. Existing databases are upgraded in init. See [identity and adapters](identity.md).
+
+## v0.6 quality and observability
+
+evaluation.py compares both retrieval modes on caller labels within a database transaction, saving results as an evaluation record. observability.py collects fixed-route/status-class process-local aggregates with a lock. The metrics endpoint is admin-only; unknown paths are collapsed and evidence IDs normalized. No payload content or principal identifiers are included. See [evaluation](evaluation.md).

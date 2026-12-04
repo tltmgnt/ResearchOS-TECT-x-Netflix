@@ -15,7 +15,7 @@ ROLES = {"admin","researcher","reviewer","viewer"}
 READ_ROUTES = {"/api/state","/api/overview","/api/graph","/api/workflows","/api/me"}
 WRITE_ROUTES = {
     "viewer": {"/api/search"},
-    "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows"},
+    "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows","/api/evaluations"},
     "reviewer": {"/api/search","/api/decisions","/api/workflow-reviews"},
 }
 ADMIN_ROUTES = set.union(*WRITE_ROUTES.values()) | {"/api/demo"}
@@ -56,6 +56,8 @@ def authenticate(header,entries):
 
 def allowed(principal,method,path):
     if method=="GET":
+        if path=="/api/metrics":
+            return principal.role=="admin"
         return path in READ_ROUTES or re.fullmatch(r"/api/evidence/[1-9][0-9]{0,17}",path) is not None
     if method=="POST":
         return path in (ADMIN_ROUTES if principal.role=="admin" else WRITE_ROUTES[principal.role])
