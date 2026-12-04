@@ -9,6 +9,14 @@ services:
       RESEARCHOS_ENABLE_MODEL: "${RESEARCHOS_ENABLE_MODEL:-0}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
       OPENAI_MODEL: "${OPENAI_MODEL:-}"
+      RESEARCHOS_WORKERS: "${RESEARCHOS_WORKERS:-16}"
+      RESEARCHOS_SOCKET_TIMEOUT: "${RESEARCHOS_SOCKET_TIMEOUT:-15}"
+    restart: unless-stopped
+    stop_grace_period: 90s
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    pids_limit: 100
     volumes:
       - researchos-data:/data
     cap_drop:

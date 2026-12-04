@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v0.7 — operational resilience and recovery
+
+Local deployment now includes a readiness probe, bounded HTTP workers, socket inactivity timeouts, graceful termination, container health checks and a persistence smoke test. Use the SQLite-aware operations CLI for verified snapshots and non-destructive restores. See [operations runbook](docs/operations.md). These are single-node reliability controls, not high availability.
+
 ## v0.6 — evaluation and service observability
 
 Run offline labeled retrieval comparisons across keyword and concept modes; persist precision@5, recall@5, MRR@5 and no-match accuracy. Administrator-only aggregate service metrics include request counts, response classes and mean/max handling latency. See [evaluation and observability](docs/evaluation.md). No real-world quality or business impact is established by synthetic fixtures.
@@ -61,11 +65,12 @@ The optional model mode is disabled by default. To enable it, set RESEARCHOS_ENA
 
 ## HTTP API
 
-All API endpoints require Authorization: Bearer TOKEN except GET /health; static dashboard assets are public. Role permissions apply to API operations. POST requires application/json. See [API and architecture](docs/architecture.md).
+All API endpoints require Authorization: Bearer TOKEN except GET /health and GET /ready; static dashboard assets are public. Role permissions apply to API operations. POST requires application/json. See [API and architecture](docs/architecture.md).
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | /health | Service liveness |
+| GET | /ready | Database/schema readiness |
 | GET | /api/state | Records and audit |
 | GET | /api/me | Current authenticated principal |
 | GET | /api/metrics | Administrator-only process metrics |
@@ -86,4 +91,4 @@ All API endpoints require Authorization: Bearer TOKEN except GET /health; static
 
 ## Pilot scope
 
-See [pilot plan](docs/pilot.md) and [security model](SECURITY.md). This is a single-workspace reference MVP, not production software. Enterprise identity, fine-grained authorization, data deletion/retention, verified data connectors, statistical inference, evaluations, backups and operational approval are future gates.
+See [pilot plan](docs/pilot.md) and [security model](SECURITY.md). This is a single-workspace reference MVP, not production software. Enterprise identity, fine-grained authorization, data deletion/retention, verified data connectors, statistical inference, independent evaluations, offsite backup management and operational approval are future gates.

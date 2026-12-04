@@ -4,3 +4,8 @@ __pycache__/
 *.db-*
 .env
 .venv/
+backups/
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*

@@ -4,3 +4,8 @@
 *.db-*
 __pycache__
 tests
+backups
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*

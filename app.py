@@ -7,7 +7,9 @@ import sqlite3
 import urllib.request
 from contextlib import closing
 from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+import signal
+from threading import Thread
 from pathlib import Path
 from knowledge import semantic_score, graph
 from orchestration import research_packet
@@ -15,6 +17,8 @@ from identity import ACTOR, credentials, authenticate, allowed, known_route, con
 from adapters import import_batch
 from evaluation import evaluate
 from observability import Metrics
+from operations import ready
+from runtime import BoundedServer
 from time import monotonic
 
 ROOT = Path(__file__).resolve().parent
@@ -282,7 +286,7 @@ def handler(path, token, named_json=""):
         def send(self,status,body,content_type="application/json; charset=utf-8"):
             raw=json.dumps(body,allow_nan=False).encode() if not isinstance(body,bytes) else body
             method=self.command if self.command in ("GET","POST") else "other"
-            route=self.path if known_route(method,self.path) or self.path in ("/health","/","/app.js","/style.css") else "other"
+            route=self.path if known_route(method,self.path) or self.path in ("/health","/ready","/","/app.js","/style.css") else "other"
             if re.fullmatch(r"/api/evidence/[1-9][0-9]{0,17}",route):
                 route="/api/evidence/{id}"
             metrics.record(method,route,status,(monotonic()-self.request_started)*1000)
@@ -292,6 +296,8 @@ def handler(path, token, named_json=""):
             self.send_header("Cache-Control","no-store")
             self.send_header("X-Content-Type-Options","nosniff")
             self.send_header("Referrer-Policy","no-referrer")
+            if status==503:
+                self.send_header("Retry-After","1")
             self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'")
             self.end_headers()
             self.wfile.write(raw)
@@ -310,6 +316,9 @@ def handler(path, token, named_json=""):
         def do_GET(self):
             if self.path=="/health":
                 return self.send(200,{"status":"ok"})
+            if self.path=="/ready":
+                healthy=ready(path)
+                return self.send(200 if healthy else 503,{"status":"ready" if healthy else "not_ready"})
             assets={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css")}
             if self.path in assets:
                 name,typ=assets[self.path]
@@ -340,7 +349,10 @@ def handler(path, token, named_json=""):
                 length=int(self.headers.get("Content-Length","0"))
                 if not 0<length<=MAX_BODY:
                     return self.send(413,{"error":"Invalid request size"})
-                data=json.loads(self.rfile.read(length), parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Non-finite JSON number")))
+                raw=self.rfile.read(length)
+                if len(raw)!=length:
+                    raise ValueError("Incomplete request body")
+                data=json.loads(raw, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Non-finite JSON number")))
                 if not isinstance(data,dict):
                     raise ValueError("JSON object required")
                 data=constrain(self.principal,self.path,data)
@@ -357,6 +369,11 @@ def handler(path, token, named_json=""):
                 self.send(404,{"error":"Unknown endpoint"})
             except (ValueError,TypeError,OverflowError) as exc:
                 self.send(400,{"error":str(exc)})
+            except sqlite3.OperationalError as exc:
+                if "locked" in str(exc).lower() or "busy" in str(exc).lower():
+                    self.send(503,{"error":"Database busy; retry later"})
+                else:
+                    self.send(500,{"error":"Database operation failed"})
             except sqlite3.Error:
                 self.send(500,{"error":"Database operation failed"})
         def log_message(self,format,*args):
@@ -375,7 +392,20 @@ def main():
         request_handler=handler(path,token,os.environ.get("RESEARCHOS_PRINCIPALS",""))
     except ValueError:
         raise SystemExit("Invalid local principal configuration; see docs/identity.md") from None
-    server=ThreadingHTTPServer((host,port),request_handler)
+    try:
+        server=BoundedServer((host,port),request_handler,
+            workers=int(os.environ.get("RESEARCHOS_WORKERS","16")),
+            socket_timeout=int(os.environ.get("RESEARCHOS_SOCKET_TIMEOUT","15")))
+    except ValueError:
+        raise SystemExit("Invalid worker or timeout configuration") from None
+    stopping=False
+    def stop(_signum,_frame):
+        nonlocal stopping
+        if not stopping:
+            stopping=True
+            Thread(target=server.shutdown,daemon=True).start()
+    signal.signal(signal.SIGTERM,stop)
+    signal.signal(signal.SIGINT,stop)
     print("ResearchOS listening on "+host+":"+str(port),flush=True)
     try:
         server.serve_forever()

@@ -36,3 +36,7 @@ identity.py validates configured named principals and enforces method/route and 
 ## v0.6 quality and observability
 
 evaluation.py compares both retrieval modes on caller labels within a database transaction, saving results as an evaluation record. observability.py collects fixed-route/status-class process-local aggregates with a lock. The metrics endpoint is admin-only; unknown paths are collapsed and evidence IDs normalized. No payload content or principal identifiers are included. See [evaluation](evaluation.md).
+
+## v0.7 operations
+
+runtime.py limits concurrent connection handlers using a semaphore, applies socket inactivity timeouts and drains active handlers on normal shutdown. operations.py uses SQLite's backup API and verifies database integrity, schema and foreign keys before publishing a private snapshot to a new path. /ready checks read-only database accessibility and expected schema. Docker health checks use readiness. See [operations runbook](operations.md).
