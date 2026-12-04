@@ -9,7 +9,7 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-REQUIRED = {"evidence","records","audit","markers","imported_evidence","workflow_reviews"}
+REQUIRED = {"evidence","records","audit","markers","imported_evidence","workflow_reviews","search_docs","search_postings"}
 
 def readonly(path):
     return sqlite3.connect(Path(path).resolve().as_uri()+"?mode=ro",uri=True,timeout=3)
@@ -30,6 +30,8 @@ def verify(path):
             raise ValueError("SQLite integrity check failed")
         if db.execute("PRAGMA foreign_key_check").fetchone() is not None:
             raise ValueError("SQLite foreign key check failed")
+        if db.execute("SELECT COUNT(*) FROM search_docs").fetchone()[0]!=db.execute("SELECT COUNT(*) FROM evidence").fetchone()[0]:
+            raise ValueError("Search index coverage mismatch")
         return {table:db.execute("SELECT COUNT(*) FROM "+table).fetchone()[0]
                 for table in sorted(REQUIRED)}
 

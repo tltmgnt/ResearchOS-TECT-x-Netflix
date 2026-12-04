@@ -80,3 +80,7 @@ experimentation.py registers immutable API ab_plan records, validates final aggr
 ## v1.7 strategy portfolio
 
 strategy.py uses existing workspace records for strategic_objective, kpi_observation, strategic_initiative and initiative_review. Date-key uniqueness for observations and one review per initiative are serialized with write transactions. Portfolio projection chooses the latest measurement date, ranks subjective rubric scores and bounds returned lists to 100 each. Existing graph edges expose objective and related-record associations. No cross-workspace aggregation, automatic approval or external calls.
+
+## v1.8 retrieval infrastructure
+
+search_index.py stores token frequencies, legacy title/body weights, concept postings and document lengths in workspace-local SQLite tables. Query matching uses indexed term lookups with current eligibility joins; hybrid corpus totals use eligible document metadata. Only the top five original source bodies are fetched. Evidence insertion and index updates share a transaction. Migration backfills existing data, and an administrator can rebuild the derived index. The scan ranker remains a parity oracle. Overview uses SQL aggregation rather than decoding all records. See performance.md.

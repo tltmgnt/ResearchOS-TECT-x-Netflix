@@ -71,7 +71,7 @@ def validate():
             require(api("/ready",role=None)["status"]=="ready","Readiness failed")
             api("/api/state",role=None,expected=401)
             api("/api/demo",{},role="viewer",expected=403)
-            require(api("/api/capabilities",role="viewer")["api_version"]=="1.7","Unexpected API version")
+            require(api("/api/capabilities",role="viewer")["api_version"]=="1.8","Unexpected API version")
             passed("readiness, version discovery and role enforcement")
 
             require(api("/api/demo",{})["loaded"],"Demo not loaded")
@@ -123,7 +123,7 @@ def validate():
         with service(restored,tokens) as recovered:
             require(recovered("/api/overview",role="viewer")["counts"]==counts,"Restored overview differs")
         passed("live snapshot, verified restore and recovered API")
-    return {"version":"1.7","scenario":"isolated fictional reference validation",
+    return {"version":"1.8","scenario":"isolated fictional reference validation",
             "checks":checks,"limitations":"No live model calls, browser automation, external connectors, real security attestations, or production validation."}
 
 if __name__=="__main__":

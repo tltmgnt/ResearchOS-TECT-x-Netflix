@@ -228,7 +228,7 @@ byId("lifecycle-refresh").onclick=()=>run(async()=>{
 byId("token").addEventListener("input",()=>{
   credentialEpoch++;
   currentGraph=null;
-  for (const id of ["identity","metrics","portfolio-view","decisions-summary","workflows","inventory","grounded-records","ab-records","pilot-records","evaluation-summary","records","audit","result","source-result","service-metrics","lifecycle-report","graph-summary","graph-links"]) {
+  for (const id of ["identity","metrics","portfolio-view","decisions-summary","workflows","inventory","grounded-records","ab-records","pilot-records","evaluation-summary","records","audit","result","source-result","service-metrics","index-report","lifecycle-report","graph-summary","graph-links"]) {
     byId(id).replaceChildren();
   }
   byId("graph-focus").replaceChildren(new Option("Choose a node",""));
@@ -258,3 +258,15 @@ for (const [id,path] of [["strategy-objective","strategic-objectives"],["strateg
     run(()=>submit(path,JSON.parse(raw)));
   });
 }
+
+byId("index-status").onclick=()=>run(async()=>{
+  byId("index-report").textContent=JSON.stringify(await api("search-index"),null,2);
+});
+byId("index-rebuild").addEventListener("submit",event=>{
+  event.preventDefault();
+  run(async()=>{
+    const report=await api("search-index",{confirm_rebuild:true});
+    byId("index-report").textContent=JSON.stringify(report,null,2);
+    await refresh();
+  });
+});

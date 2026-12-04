@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v1.8 — indexed retrieval and performance tooling
+
+Workspace-local transactional postings replace repeated full-text scans while preserving lexical, concept and hybrid ranking semantics. The index is backfilled on migration and updated atomically with evidence creation. Administrators can inspect or rebuild it. Overview counts use SQL aggregation. Run `python benchmark_search.py` for isolated synthetic parity and timing measurements. See [performance guide](docs/performance.md). No production throughput or latency guarantee is claimed.
+
 ## v1.7 — executive strategy portfolio
 
 Register evidence-linked objectives and KPI targets, dated observations, and proposed research initiatives with transparent weighted ratings. A separate named reviewer records research prioritization, deferral or rejection. The workspace-scoped portfolio shows current target progress and ranked initiatives; it does not authorize allocation or product rollout. See [strategy portfolio](docs/strategy.md).
@@ -132,6 +136,8 @@ All API endpoints require Authorization: Bearer TOKEN except GET /health and GET
 | POST | /api/demo | Load fictional records once |
 | POST | /api/evidence | Ingest evidence |
 | POST | /api/search | Retrieve evidence |
+| GET | /api/search-index | Administrator index coverage |
+| POST | /api/search-index | Confirm and rebuild workspace index |
 | POST | /api/briefs | Persist a research brief |
 | POST | /api/grounded-drafts | Generate structured evidence-linked draft |
 | POST | /api/claim-reviews | Record complete human claim assessment |

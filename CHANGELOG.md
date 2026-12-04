@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8 — indexed retrieval and performance
+- Transactional workspace-local inverted index for all retrieval modes.
+- SQL overview aggregation, index inspection and rebuild, migration and recovery checks.
+- Synthetic scan-parity benchmark and regression tests.
+
 ## 1.7 — executive strategy portfolio
 - Evidence-linked objectives, dated KPI measurements and weighted research initiative scores.
 - Separate reviewer decisions, workspace portfolio endpoint, dashboard and provenance edges.

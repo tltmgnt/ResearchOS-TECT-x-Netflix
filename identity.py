@@ -19,7 +19,7 @@ WRITE_ROUTES = {
     "researcher": {"/api/search","/api/evidence","/api/import","/api/briefs","/api/experiments","/api/workflows","/api/evaluations","/api/exchange/export","/api/exchange/import","/api/pilot-plans","/api/grounded-drafts","/api/ab-plans","/api/ab-analyses","/api/strategic-objectives","/api/kpi-observations","/api/strategic-initiatives"},
     "reviewer": {"/api/search","/api/decisions","/api/workflow-reviews","/api/pilot-assessments","/api/claim-reviews","/api/initiative-reviews"},
 }
-ADMIN_ROUTES = set.union(*WRITE_ROUTES.values()) | {"/api/demo","/api/lifecycle"}
+ADMIN_ROUTES = set.union(*WRITE_ROUTES.values()) | {"/api/demo","/api/lifecycle","/api/search-index"}
 
 def credentials(admin_token, named_json=""):
     entries = [(admin_token,Principal("local-admin","admin"))]
@@ -61,7 +61,7 @@ def allowed(principal,method,path):
     if method=="GET":
         if principal.role=="connector":
             return path in ("/api/me","/api/capabilities")
-        if path in ("/api/metrics","/api/lifecycle"):
+        if path in ("/api/metrics","/api/lifecycle","/api/search-index"):
             return principal.role=="admin"
         return path in READ_ROUTES or re.fullmatch(r"/api/evidence/[1-9][0-9]{0,17}",path) is not None
     if method=="POST":
