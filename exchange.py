@@ -27,9 +27,11 @@ def export_bundle(db,data,max_body):
         raise ValueError("Duplicate evidence ID")
     items=[]
     for i in sorted(ids):
-        row=db.execute("SELECT title,source,body FROM evidence WHERE id=?",(i,)).fetchone()
+        row=db.execute("SELECT title,source,body,classification,lifecycle,preservation_hold FROM evidence WHERE id=?",(i,)).fetchone()
         if row is None:
             raise ValueError("Unknown evidence ID")
+        if row["classification"]=="restricted" or row["lifecycle"]=="archived" or row["preservation_hold"]:
+            raise ValueError("Selected evidence is not eligible for exchange export")
         items.append({"external_id":"evidence:"+str(i),"title":row["title"],"source":row["source"],"body":row["body"]})
     payload={"format":FORMAT,"version":VERSION,"source_system":system,"items":items}
     bundle={**payload,"sha256":digest(payload)}

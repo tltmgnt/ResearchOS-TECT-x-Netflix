@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m compileall -q app.py knowledge.py orchestration.py identity.py adapters.py evaluation.py observability.py operations.py runtime.py exchange.py pilot.py validate_release.py connector_client.py grounding.py tests
+      - run: python -m compileall -q app.py knowledge.py orchestration.py identity.py adapters.py evaluation.py observability.py operations.py runtime.py exchange.py pilot.py validate_release.py connector_client.py grounding.py lifecycle.py tests
       - run: python -m unittest discover -s tests -v
       - name: Integrated fictional workflow validation
         run: python validate_release.py

@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v1.3 — knowledge lifecycle and retention review
+
+Administrators can classify evidence as internal or restricted, archive/reactivate it, record preservation holds and assign retention review dates. Restricted, archived and held evidence is blocked from new external model transmission and exchange export; archived evidence is omitted from new retrieval. All existing records, direct inspection and backups are retained. This is a prospective policy layer, not erasure, access isolation or compliance certification. See [lifecycle governance](docs/lifecycle.md).
+
 ## v1.2 — structured evidence grounding and claim review
 
 Generate local extractive drafts or optional administrator-authorized structured model drafts. Each claim must cite a supplied evidence ID and exact source quote. Unsupported IDs or invented quotes reject the draft. A separate named reviewer judges every claim as supported, unsupported or uncertain. See [grounding and review](docs/grounding.md). Exact quote checks are not semantic verification or a hallucination detector. External model calls remain unverified in live environments.
@@ -97,6 +101,8 @@ All API endpoints require Authorization: Bearer TOKEN except GET /health and GET
 | POST | /api/exchange/export | Export selected evidence bundle |
 | POST | /api/exchange/import | Validate and import evidence bundle |
 | GET | /api/metrics | Administrator-only process metrics |
+| GET | /api/lifecycle | Administrator retention review queue |
+| POST | /api/lifecycle | Record complete evidence lifecycle policy |
 | POST | /api/evaluations | Persist labeled retrieval comparison |
 | POST | /api/pilot-plans | Register sandbox plan and criteria |
 | POST | /api/pilot-assessments | Record gated sandbox assessment |

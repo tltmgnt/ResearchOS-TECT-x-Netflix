@@ -60,3 +60,7 @@ The connector role has a separate deny-by-default GET policy and only two ingest
 ## v1.2 grounded drafting
 
 grounding.py implements bounded local extraction and an optional structured model call. Exact quote and reference validation precede persistence; abstention is allowed. A separate reviewer assesses every claim once under a serialized transaction. New records and counters use the existing schema and audit infrastructure. The legacy free-text brief mode is unchanged and does not gain claim validation.
+
+## v1.3 evidence lifecycle
+
+lifecycle.py migrates additive evidence columns, validates complete policy updates and emits lifecycle_event records in the same transaction. Retrieval omits archived sources; external retrieval and explicit exchange export reject archived, restricted and held sources. Direct inspection and existing records remain available for traceability. Retention dates populate an administrator review queue, not a deletion scheduler. Backup verification checks the new schema. See lifecycle.md.

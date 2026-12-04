@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3 — evidence lifecycle governance
+- Administrator policy updates, classification, reversible archival and preservation holds.
+- Retention review queue, audited changes, prospective retrieval and transfer restrictions.
+- Additive migration and lifecycle regression tests.
+
 ## 1.2 — evidence grounding and claim review
 - Structured local and optional external drafts with strict quote/ID validation.
 - Separate named reviewer, per-claim verdicts and descriptive supported fraction.

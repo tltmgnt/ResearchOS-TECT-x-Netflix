@@ -20,6 +20,8 @@ def check_schema(db):
         raise ValueError("Missing required workspace tables")
     if "actor" not in {r[1] for r in db.execute("PRAGMA table_info(audit)")}:
         raise ValueError("Workspace audit schema needs migration")
+    if not {"classification","lifecycle","retention_review_on","preservation_hold"} <= {r[1] for r in db.execute("PRAGMA table_info(evidence)")}:
+        raise ValueError("Workspace lifecycle schema needs migration")
 
 def verify(path):
     with closing(readonly(path)) as db:

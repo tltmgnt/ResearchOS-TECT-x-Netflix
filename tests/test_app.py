@@ -336,6 +336,33 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(self.call("/api/claim-reviews",review)[0],400)
         self.assertEqual(self.call("/api/overview")[1]["counts"]["grounded_drafts"],2)
 
+    def test_lifecycle_governance(self):
+        _,item=self.call("/api/evidence",{"title":"Discovery","source":"synthetic://policy","body":"Discovery note","shareable":True})
+        i=item["id"]
+        policy={"evidence_id":i,"classification":"restricted","lifecycle":"active","retention_review_on":"2000-01-01",
+                "preservation_hold":True,"shareable":False,"reason":"Fictional policy"}
+        self.assertEqual(self.call("/api/lifecycle",token=self.viewer)[0],403)
+        self.assertEqual(self.call("/api/lifecycle",policy,token=self.researcher)[0],403)
+        self.assertEqual(self.call("/api/lifecycle",{**policy,"shareable":True})[0],400)
+        self.assertEqual(self.call("/api/lifecycle",{**policy,"retention_review_on":"2026-02-30"})[0],400)
+        status,event=self.call("/api/lifecycle",policy)
+        self.assertEqual(status,200)
+        self.assertTrue(event["previous"]["shareable"])
+        self.assertFalse(event["current"]["shareable"])
+        self.assertEqual(self.call("/api/search",{"question":"discovery"})[1]["results"][0]["id"],i)
+        with patch("app.grounding.model_claims",side_effect=AssertionError("Restricted evidence")):
+            self.assertEqual(self.call("/api/grounded-drafts",{"question":"discovery","external":True,"consent":True})[1]["status"],"abstained")
+        export={"source_system":"demo_origin","evidence_ids":[i],"confirm_export":True}
+        self.assertEqual(self.call("/api/exchange/export",export)[0],400)
+        self.assertEqual(self.call("/api/lifecycle",{**policy,"lifecycle":"archived"})[0],200)
+        self.assertEqual(self.call("/api/search",{"question":"discovery"})[1]["results"],[])
+        self.assertEqual(self.call("/api/evidence/"+str(i),token=self.viewer)[1]["body"],"Discovery note")
+        report=self.call("/api/lifecycle")[1]
+        self.assertEqual((report["archived"],report["preservation_holds"],report["review_due"]),(1,1,1))
+        self.assertEqual(self.call("/api/lifecycle",{**policy,"classification":"internal","preservation_hold":False,"shareable":True})[0],200)
+        self.assertEqual(self.call("/api/exchange/export",export)[0],200)
+        self.assertEqual(self.call("/api/overview")[1]["counts"]["lifecycle_events"],3)
+
     def test_external_eligible_only(self):
         self.call("/api/demo",{})
         _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})
