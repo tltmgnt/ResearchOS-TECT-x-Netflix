@@ -241,6 +241,26 @@ class HTTPTest(unittest.TestCase):
         self.assertNotIn("view-a",json.dumps(result))
         self.assertTrue(all(r["mean_ms"]>=0 for r in result["series"]))
 
+    def test_exchange_permissions_and_validation(self):
+        self.call("/api/demo",{})
+        payload={"source_system":"demo_origin","evidence_ids":[2,1],"confirm_export":True}
+        capabilities=self.call("/api/capabilities",token=self.viewer)[1]
+        self.assertFalse(capabilities["exchange"]["export_allowed"])
+        self.assertEqual(self.call("/api/exchange/export",payload,token=self.viewer)[0],403)
+        self.assertEqual(self.call("/api/exchange/export",{**payload,"confirm_export":False})[0],400)
+        self.assertEqual(self.call("/api/exchange/export",{**payload,"evidence_ids":[999]})[0],400)
+        status,bundle=self.call("/api/exchange/export",payload,token=self.researcher)
+        self.assertEqual(status,200)
+        self.assertEqual([i["external_id"] for i in bundle["items"]],["evidence:1","evidence:2"])
+        self.assertNotIn("shareable",bundle["items"][0])
+        self.assertEqual(self.call("/api/exchange/import",bundle,token=self.viewer)[0],403)
+        tampered={**bundle,"items":[{**bundle["items"][0],"body":"changed"},bundle["items"][1]]}
+        self.assertEqual(self.call("/api/exchange/import",tampered)[0],400)
+        self.assertEqual(self.call("/api/exchange/import",{**bundle,"version":"9.0"})[0],400)
+        self.assertEqual(self.call("/api/exchange/import",bundle,token=self.researcher)[1]["created"],2)
+        self.assertEqual(self.call("/api/exchange/import",bundle,token=self.researcher)[1]["created"],0)
+        self.assertEqual(self.call("/api/overview")[1]["counts"]["evidence"],5)
+
     def test_external_eligible_only(self):
         self.call("/api/demo",{})
         _,item=self.call("/api/evidence",{"title":"Discovery shareable","source":"synthetic://approved","body":"Discovery note.","shareable":True})

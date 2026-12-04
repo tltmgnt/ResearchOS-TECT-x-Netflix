@@ -15,6 +15,7 @@ from knowledge import semantic_score, graph
 from orchestration import research_packet
 from identity import ACTOR, credentials, authenticate, allowed, known_route, constrain
 from adapters import import_batch
+from exchange import export_bundle, import_bundle, FORMAT, VERSION
 from evaluation import evaluate
 from observability import Metrics
 from operations import ready
@@ -194,6 +195,15 @@ def workflows(db):
         "review":dict(id=row["review_id"],**json.loads(row["review_payload"])) if row["review_id"] is not None else None} for row in rows]}
 
 def dispatch(db, route, data):
+    if route=="/api/exchange/export":
+        db.execute("BEGIN IMMEDIATE")
+        bundle=export_bundle(db,data,MAX_BODY)
+        audit(db,"exchange.exported",bundle["sha256"])
+        return bundle
+    if route=="/api/exchange/import":
+        result=import_bundle(db,data,evidence,import_batch)
+        audit(db,"exchange.imported",result["sha256"])
+        return result
     if route=="/api/evaluations":
         # Snapshot labels, corpus and both rankings in the same transaction.
         db.execute("BEGIN IMMEDIATE")
@@ -327,6 +337,8 @@ def handler(path, token, named_json=""):
                 return
             if self.path=="/api/metrics":
                 return self.send(200,metrics.snapshot())
+            if self.path=="/api/capabilities":
+                return self.send(200,{"api_version":"0.8","exchange":{"format":FORMAT,"version":VERSION,"max_items":50,"max_request_bytes":MAX_BODY,"export_allowed":allowed(self.principal,"POST","/api/exchange/export"),"import_allowed":allowed(self.principal,"POST","/api/exchange/import"),"checksum":"sha256","network_connector":False},"role":self.principal.role})
             if self.path=="/api/me":
                 return self.send(200,{"name":self.principal.name,"role":self.principal.role})
             if self.path in ("/api/state","/api/overview","/api/graph","/api/workflows"):

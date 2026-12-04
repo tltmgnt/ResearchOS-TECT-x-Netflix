@@ -28,6 +28,10 @@ docker compose up --build
 ```
 Set RESEARCHOS_TOKEN in your shell first. The container is exposed only on host loopback.
 
+## v0.8 — interoperable evidence exchange
+
+Versioned JSON bundles transfer selected evidence between authorized local workspaces. Bundles include a deterministic SHA-256 checksum, strict format/version validation, bounded batch size and idempotent import. Imported evidence remains non-shareable. See [exchange contract](docs/exchange.md) and [JSON schema](contracts/evidence-exchange-v1.schema.json). No remote connector is implemented.
+
 ## v0.7 — operational resilience and recovery
 
 Local deployment now includes a readiness probe, bounded HTTP workers, socket inactivity timeouts, graceful termination, container health checks and a persistence smoke test. Use the SQLite-aware operations CLI for verified snapshots and non-destructive restores. See [operations runbook](docs/operations.md). These are single-node reliability controls, not high availability.
@@ -73,6 +77,9 @@ All API endpoints require Authorization: Bearer TOKEN except GET /health and GET
 | GET | /ready | Database/schema readiness |
 | GET | /api/state | Records and audit |
 | GET | /api/me | Current authenticated principal |
+| GET | /api/capabilities | Version and role-specific exchange capabilities |
+| POST | /api/exchange/export | Export selected evidence bundle |
+| POST | /api/exchange/import | Validate and import evidence bundle |
 | GET | /api/metrics | Administrator-only process metrics |
 | POST | /api/evaluations | Persist labeled retrieval comparison |
 | POST | /api/import | Atomic offline evidence batch import |

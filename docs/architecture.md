@@ -40,3 +40,7 @@ evaluation.py compares both retrieval modes on caller labels within a database t
 ## v0.7 operations
 
 runtime.py limits concurrent connection handlers using a semaphore, applies socket inactivity timeouts and drains active handlers on normal shutdown. operations.py uses SQLite's backup API and verifies database integrity, schema and foreign keys before publishing a private snapshot to a new path. /ready checks read-only database accessibility and expected schema. Docker health checks use readiness. See [operations runbook](operations.md).
+
+## v0.8 interoperability
+
+exchange.py defines a versioned offline JSON envelope and canonical SHA-256 checksum. The exporter reads explicitly selected evidence in a transaction and audits its checksum. The importer validates the envelope and checksum before delegating to the existing atomic import adapter. No shareability flags, credentials, decisions or audit history are transferred. API capability discovery reports the supported version and exchange permissions. The origin namespace is operator-assigned and must be unique across source workspaces; checksums do not authenticate origin. See [exchange contract](exchange.md).

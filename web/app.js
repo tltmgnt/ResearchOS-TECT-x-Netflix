@@ -158,3 +158,28 @@ byId("metrics-refresh").onclick=()=>run(async()=>{
   byId("service-metrics").textContent="";
   byId("service-metrics").textContent=JSON.stringify(await api("metrics"),null,2);
 });
+
+byId("exchange-export").addEventListener("submit",event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const data=Object.fromEntries(new FormData(form));
+  const ids=data.evidence_ids.split(",").map(s=>s.trim());
+  if (ids.some(s=>!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s))||Number(s)<1)) {status("Invalid evidence IDs");return;}
+  run(async()=>{
+    const bundle=await api("exchange/export",{source_system:data.source_system,evidence_ids:ids.map(Number),confirm_export:form.elements.confirm_export.checked});
+    const url=URL.createObjectURL(new Blob([JSON.stringify(bundle)],{type:"application/json"}));
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="researchos-evidence-exchange.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    await refresh();
+  });
+});
+byId("exchange-import").addEventListener("submit",event=>{
+  event.preventDefault();
+  const raw=new FormData(event.currentTarget).get("bundle");
+  run(()=>submit("exchange/import",JSON.parse(raw)));
+});
